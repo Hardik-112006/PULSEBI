@@ -5,6 +5,7 @@ from .auth import (
     ProfileView,
     RegisterView,
     RoleListView,
+    UserManagementViewSet,
 )
 from .health import health_check
 
@@ -16,4 +17,5 @@ __all__ = [
     'ProfileView',
     'ChangePasswordView',
     'RoleListView',
+    'UserManagementViewSet',
 ]

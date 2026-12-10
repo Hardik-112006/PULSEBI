@@ -6,7 +6,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from core.audit import log_audit_event
 from core.models import AuditLog, Role, User
+from core.permissions import IsAdminRole
 from core.serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -146,3 +148,34 @@ class RoleListView(generics.ListAPIView):
     queryset = Role.objects.all()
     serializer_class = RoleSerializer
     permission_classes = [IsAuthenticated]
+
+
+class UserManagementViewSet(viewsets.ModelViewSet):
+    """Admin-only user and role management endpoints."""
+
+    queryset = User.objects.select_related('role').all().order_by('id')
+    serializer_class = UserSerializer
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    http_method_names = ['get', 'patch', 'delete', 'head', 'options']
+
+    def perform_update(self, serializer):
+        user = serializer.save()
+        log_audit_event(
+            self.request.user,
+            AuditLog.ACTION_UPDATE,
+            'User',
+            entity_id=str(user.id),
+            metadata={'role': user.role.code if user.role else None, 'is_active': user.is_active},
+            request=self.request,
+        )
+
+    def perform_destroy(self, instance):
+        log_audit_event(
+            self.request.user,
+            AuditLog.ACTION_DELETE,
+            'User',
+            entity_id=str(instance.id),
+            metadata={'username': instance.username},
+            request=self.request,
+        )
+        instance.delete()

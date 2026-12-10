@@ -1,4 +1,5 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.views import (
@@ -8,8 +9,12 @@ from core.views import (
     ProfileView,
     RegisterView,
     RoleListView,
+    UserManagementViewSet,
     health_check,
 )
+
+router = DefaultRouter()
+router.register(r'admin/users', UserManagementViewSet, basename='admin-users')
 
 urlpatterns = [
     path('health/', health_check, name='health-check'),
@@ -21,4 +26,5 @@ urlpatterns = [
     path('auth/profile/', ProfileView.as_view(), name='auth-profile'),
     path('auth/change-password/', ChangePasswordView.as_view(), name='auth-change-password'),
     path('auth/roles/', RoleListView.as_view(), name='auth-roles'),
+    path('', include(router.urls)),
 ]
