@@ -1,0 +1,6 @@
+order_id,Order Date,product,category,qty,unit_price,Total Revenue,customer_id,region
+ORD-2001,2026/01/05,Laptop Pro, electronics ,2,$1200.00,"$2,400.00",CUST-01, north 
+ORD-2001,2026/01/05,Laptop Pro, electronics ,2,$1200.00,"$2,400.00",CUST-01, north 
+ORD-2002,15-02-2026,Office Chair,FURNITURE,-1,250.00,250.00,CUST-02,west
+ORD-2003,invalid-date,Desk Lamp,,1,45.00,45.00,CUST-03,East
+ORD-2004,2026-03-10,USB-C Hub,Electronics,3,30.00,90.00,CUST-04,South

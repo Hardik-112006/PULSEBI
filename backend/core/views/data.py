@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from core.audit import log_audit_event
 from core.models import AuditLog, DataProcessingRun, Dataset, DataSource, Role
 from core.permissions import IsAdminOrAnalyst, IsOwnerOrAdmin, get_user_role_code
+from core.services import dispatch_dataset_etl
 from core.serializers import (
     DataProcessingRunSerializer,
     DatasetSerializer,
@@ -24,7 +25,9 @@ from core.serializers import (
 
 
 def _read_dataframe(file_path: Path, file_format: str) -> pd.DataFrame:
-    if file_format == Dataset.FORMAT_EXCEL:
+    if file_path.suffix.lower() in ('.xlsx', '.xls') or (
+        file_format == Dataset.FORMAT_EXCEL and file_path.suffix.lower() != '.csv'
+    ):
         return pd.read_excel(file_path)
     return pd.read_csv(file_path)
 
@@ -65,6 +68,33 @@ class DataSourceViewSet(viewsets.ModelViewSet):
             entity_id=str(source.id),
             request=self.request,
         )
+
+    @action(detail=True, methods=['post'], url_path='run-etl')
+    def run_etl(self, request, pk=None):
+        """Trigger automated ETL & cleaning pipeline for this dataset."""
+        dataset = self.get_object()
+        schema_mapping = request.data.get('schema_mapping')
+        required_fields = request.data.get('required_fields')
+        run_sync = str(request.query_params.get('sync', 'false')).lower() in ('true', '1', 'yes')
+
+        run = dispatch_dataset_etl(
+            dataset=dataset,
+            user=request.user,
+            schema_mapping=schema_mapping if isinstance(schema_mapping, dict) else None,
+            required_fields=required_fields if isinstance(required_fields, list) else None,
+            run_async=not run_sync,
+        )
+        return Response(
+            DataProcessingRunSerializer(run).data,
+            status=status.HTTP_200_OK if run_sync else status.HTTP_202_ACCEPTED,
+        )
+
+    @action(detail=True, methods=['get'], url_path='runs')
+    def runs(self, request, pk=None):
+        """List all ETL processing runs for this dataset."""
+        dataset = self.get_object()
+        qs = dataset.processing_runs.all()
+        return Response(DataProcessingRunSerializer(qs, many=True).data, status=status.HTTP_200_OK)
 
     def perform_destroy(self, instance):
         log_audit_event(
@@ -120,7 +150,7 @@ class DatasetViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_permissions(self):
-        if self.action in ('upload', 'create', 'destroy'):
+        if self.action in ('upload', 'create', 'destroy', 'run_etl'):
             return [IsAuthenticated(), IsAdminOrAnalyst(), IsOwnerOrAdmin()]
         return [IsAuthenticated(), IsOwnerOrAdmin()]
 
@@ -258,6 +288,33 @@ class DatasetViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_200_OK,
         )
+
+    @action(detail=True, methods=['post'], url_path='run-etl')
+    def run_etl(self, request, pk=None):
+        """Trigger automated ETL & cleaning pipeline for this dataset."""
+        dataset = self.get_object()
+        schema_mapping = request.data.get('schema_mapping')
+        required_fields = request.data.get('required_fields')
+        run_sync = str(request.query_params.get('sync', 'false')).lower() in ('true', '1', 'yes')
+
+        run = dispatch_dataset_etl(
+            dataset=dataset,
+            user=request.user,
+            schema_mapping=schema_mapping if isinstance(schema_mapping, dict) else None,
+            required_fields=required_fields if isinstance(required_fields, list) else None,
+            run_async=not run_sync,
+        )
+        return Response(
+            DataProcessingRunSerializer(run).data,
+            status=status.HTTP_200_OK if run_sync else status.HTTP_202_ACCEPTED,
+        )
+
+    @action(detail=True, methods=['get'], url_path='runs')
+    def runs(self, request, pk=None):
+        """List all ETL processing runs for this dataset."""
+        dataset = self.get_object()
+        qs = dataset.processing_runs.all()
+        return Response(DataProcessingRunSerializer(qs, many=True).data, status=status.HTTP_200_OK)
 
     def perform_destroy(self, instance):
         for path_str in (instance.raw_file_path, instance.processed_file_path):

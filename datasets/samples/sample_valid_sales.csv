@@ -1,0 +1,6 @@
+order_id,order_date,product,category,quantity,unit_price,revenue,cost,customer_id,region
+ORD-1001,2026-01-05,Laptop Pro,Electronics,2,1200.00,2400.00,1700.00,CUST-01,North
+ORD-1002,2026-01-12,Ergonomic Chair,Furniture,3,300.00,900.00,540.00,CUST-02,West
+ORD-1003,2026-02-03,Wireless Mouse,Electronics,5,40.00,200.00,100.00,CUST-01,North
+ORD-1004,2026-02-18,Standing Desk,Furniture,1,550.00,550.00,320.00,CUST-03,East
+ORD-1005,2026-03-04,Monitor 27in,Electronics,2,350.00,700.00,450.00,CUST-04,South

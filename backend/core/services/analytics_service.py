@@ -18,7 +18,7 @@ def load_dataset_dataframe(dataset: Dataset) -> pd.DataFrame:
     file_path = Path(dataset.processed_file_path or dataset.raw_file_path)
     if not file_path.exists():
         raise FileNotFoundError(f'Dataset file not found: {file_path}')
-    if dataset.file_format == Dataset.FORMAT_EXCEL:
+    if file_path.suffix.lower() in ('.xlsx', '.xls'):
         return pd.read_excel(file_path)
     return pd.read_csv(file_path)
 

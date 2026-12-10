@@ -8,6 +8,7 @@ from .connectors import (
     extract_dataset,
     get_connector,
 )
+from .pipeline import ETLResult, run_etl_pipeline
 from .validator import ValidationResult, infer_schema_mapping, validate_dataframe
 
 __all__ = [
@@ -23,4 +24,6 @@ __all__ = [
     'ValidationResult',
     'infer_schema_mapping',
     'validate_dataframe',
+    'ETLResult',
+    'run_etl_pipeline',
 ]
