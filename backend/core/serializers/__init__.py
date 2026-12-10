@@ -19,6 +19,12 @@ from .data import (
     DatasetUploadSerializer,
     DataSourceSerializer,
 )
+from .reporting import (
+    AlertSerializer,
+    AuditLogSerializer,
+    ReportGenerateSerializer,
+    ReportSerializer,
+)
 
 __all__ = [
     'RoleSerializer',
@@ -36,4 +42,8 @@ __all__ = [
     'DashboardWidgetSerializer',
     'AIAnalyticsSerializer',
     'AIRecommendationSerializer',
+    'ReportSerializer',
+    'ReportGenerateSerializer',
+    'AlertSerializer',
+    'AuditLogSerializer',
 ]

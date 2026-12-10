@@ -4,7 +4,9 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.views import (
     AIRecommendationViewSet,
+    AlertViewSet,
     AnomalyResultsView,
+    AuditLogViewSet,
     BusinessPerformanceView,
     ChangePasswordView,
     DashboardViewSet,
@@ -17,6 +19,7 @@ from core.views import (
     PredictionsView,
     ProfileView,
     RegisterView,
+    ReportViewSet,
     RoleListView,
     TrendAnalysisView,
     UserManagementViewSet,
@@ -30,6 +33,9 @@ router.register(r'datasets', DatasetViewSet, basename='datasets')
 router.register(r'dashboards', DashboardViewSet, basename='dashboards')
 router.register(r'dashboard-widgets', DashboardWidgetViewSet, basename='dashboard-widgets')
 router.register(r'recommendations', AIRecommendationViewSet, basename='recommendations')
+router.register(r'reports', ReportViewSet, basename='reports')
+router.register(r'alerts', AlertViewSet, basename='alerts')
+router.register(r'audit-logs', AuditLogViewSet, basename='audit-logs')
 
 urlpatterns = [
     path('health/', health_check, name='health-check'),
