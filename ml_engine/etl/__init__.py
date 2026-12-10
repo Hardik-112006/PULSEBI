@@ -8,6 +8,7 @@ from .connectors import (
     extract_dataset,
     get_connector,
 )
+from .validator import ValidationResult, infer_schema_mapping, validate_dataframe
 
 __all__ = [
     'BaseDataConnector',
@@ -19,4 +20,7 @@ __all__ = [
     'extract_dataset',
     'CleaningResult',
     'clean_dataframe',
+    'ValidationResult',
+    'infer_schema_mapping',
+    'validate_dataframe',
 ]
