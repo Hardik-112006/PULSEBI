@@ -1,3 +1,9 @@
+from .analytics import (
+    AIAnalyticsSerializer,
+    AIRecommendationSerializer,
+    DashboardSerializer,
+    DashboardWidgetSerializer,
+)
 from .auth import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -26,4 +32,8 @@ __all__ = [
     'DatasetSerializer',
     'DatasetUploadSerializer',
     'DataProcessingRunSerializer',
+    'DashboardSerializer',
+    'DashboardWidgetSerializer',
+    'AIAnalyticsSerializer',
+    'AIRecommendationSerializer',
 ]

@@ -3,14 +3,22 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.views import (
+    AIRecommendationViewSet,
+    AnomalyResultsView,
+    BusinessPerformanceView,
     ChangePasswordView,
+    DashboardViewSet,
+    DashboardWidgetViewSet,
     DataSourceViewSet,
+    DatasetKPIView,
     DatasetViewSet,
     LoginView,
     LogoutView,
+    PredictionsView,
     ProfileView,
     RegisterView,
     RoleListView,
+    TrendAnalysisView,
     UserManagementViewSet,
     health_check,
 )
@@ -19,6 +27,9 @@ router = DefaultRouter()
 router.register(r'admin/users', UserManagementViewSet, basename='admin-users')
 router.register(r'data-sources', DataSourceViewSet, basename='data-sources')
 router.register(r'datasets', DatasetViewSet, basename='datasets')
+router.register(r'dashboards', DashboardViewSet, basename='dashboards')
+router.register(r'dashboard-widgets', DashboardWidgetViewSet, basename='dashboard-widgets')
+router.register(r'recommendations', AIRecommendationViewSet, basename='recommendations')
 
 urlpatterns = [
     path('health/', health_check, name='health-check'),
@@ -30,5 +41,11 @@ urlpatterns = [
     path('auth/profile/', ProfileView.as_view(), name='auth-profile'),
     path('auth/change-password/', ChangePasswordView.as_view(), name='auth-change-password'),
     path('auth/roles/', RoleListView.as_view(), name='auth-roles'),
+    # Analytics & BI KPIs
+    path('analytics/datasets/<int:dataset_id>/kpis/', DatasetKPIView.as_view(), name='dataset-kpis'),
+    path('analytics/datasets/<int:dataset_id>/performance/', BusinessPerformanceView.as_view(), name='dataset-performance'),
+    path('analytics/datasets/<int:dataset_id>/trends/', TrendAnalysisView.as_view(), name='dataset-trends'),
+    path('analytics/datasets/<int:dataset_id>/anomalies/', AnomalyResultsView.as_view(), name='dataset-anomalies'),
+    path('analytics/datasets/<int:dataset_id>/predictions/', PredictionsView.as_view(), name='dataset-predictions'),
     path('', include(router.urls)),
 ]

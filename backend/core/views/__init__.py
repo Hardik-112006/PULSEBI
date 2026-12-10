@@ -1,3 +1,13 @@
+from .analytics import (
+    AIRecommendationViewSet,
+    AnomalyResultsView,
+    BusinessPerformanceView,
+    DashboardViewSet,
+    DashboardWidgetViewSet,
+    DatasetKPIView,
+    PredictionsView,
+    TrendAnalysisView,
+)
 from .auth import (
     ChangePasswordView,
     LoginView,
@@ -21,4 +31,12 @@ __all__ = [
     'UserManagementViewSet',
     'DataSourceViewSet',
     'DatasetViewSet',
+    'DashboardViewSet',
+    'DashboardWidgetViewSet',
+    'DatasetKPIView',
+    'BusinessPerformanceView',
+    'TrendAnalysisView',
+    'AnomalyResultsView',
+    'PredictionsView',
+    'AIRecommendationViewSet',
 ]
