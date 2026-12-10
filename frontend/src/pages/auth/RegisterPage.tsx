@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PasswordInput } from '../../components/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
 
 export function RegisterPage() {
@@ -71,8 +72,7 @@ export function RegisterPage() {
             <option value="DATA_ANALYST">Data Analyst</option>
             <option value="BUSINESS_MANAGER">Business Manager</option>
           </select>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             placeholder="Password (min 8 chars)"
@@ -80,8 +80,7 @@ export function RegisterPage() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
           />
-          <input
-            type="password"
+          <PasswordInput
             required
             placeholder="Confirm password"
             value={form.password_confirm}

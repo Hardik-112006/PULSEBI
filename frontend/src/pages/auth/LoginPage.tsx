@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PasswordInput } from '../../components/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
 
 export function LoginPage() {
@@ -58,8 +59,7 @@ export function LoginPage() {
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

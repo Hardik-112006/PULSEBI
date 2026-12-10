@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { changePasswordApi, updateProfileApi } from '../services/api';
@@ -139,29 +140,26 @@ export function SettingsPage() {
       >
         <h2 className="text-base font-semibold">Security — Change Password</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input
-            type="password"
+          <PasswordInput
             required
             placeholder="Current password"
             value={pwForm.current_password}
             onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
           />
-          <input
-            type="password"
+          <PasswordInput
             required
             placeholder="New password"
             value={pwForm.new_password}
             onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
           />
-          <input
-            type="password"
+          <PasswordInput
             required
             placeholder="Confirm new password"
             value={pwForm.new_password_confirm}
             onChange={(e) => setPwForm({ ...pwForm, new_password_confirm: e.target.value })}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
           />
         </div>
         <button

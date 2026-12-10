@@ -59,13 +59,22 @@ describe('App Integration & Routing', () => {
     vi.clearAllMocks();
   });
 
-  it('redirects unauthenticated users to the Sign In page', async () => {
+  it('redirects unauthenticated users to the Sign In page and toggles password visibility', async () => {
     render(<App />);
 
     await waitFor(() => {
       expect(screen.getByText('Sign in to PulseBI')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
+
+    const passwordInput = screen.getByPlaceholderText('••••••••') as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(passwordInput.type).toBe('text');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(passwordInput.type).toBe('password');
   });
 
   it('renders authenticated Dashboard with live KPI values and theme toggle', async () => {

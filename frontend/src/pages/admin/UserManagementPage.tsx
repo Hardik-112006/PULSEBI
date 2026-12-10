@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Search, UserPlus, X } from 'lucide-react';
+import { PasswordInput } from '../../components/PasswordInput';
 import {
   createAdminUser,
   fetchAdminUsers,
@@ -371,8 +372,7 @@ export function UserManagementPage() {
                 <label className="block text-xs font-semibold uppercase text-slate-500">
                   Initial Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   minLength={8}
                   value={newUser.password}
