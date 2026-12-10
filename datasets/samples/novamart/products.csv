@@ -1,0 +1,8 @@
+product_id,product,category,unit_price,cost,supplier
+PRD-01,NovaBook Pro 15,Electronics,1250.00,840.00,NovaTech Mfg
+PRD-02,NovaTab 11,Electronics,650.00,420.00,NovaTech Mfg
+PRD-03,StudioMonitor 27,Electronics,480.00,305.00,VisionOptics
+PRD-04,CloudHub USB-C,Electronics,75.00,35.00,ConnectCo
+PRD-05,AeroMouse Wireless,Electronics,45.00,22.00,ConnectCo
+PRD-06,ErgoDesk Stand,Furniture,310.00,173.00,WorkSpace Co
+PRD-07,Lumina Chair,Furniture,420.00,245.00,WorkSpace Co

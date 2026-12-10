@@ -21,6 +21,7 @@ class UserSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    full_name = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -30,15 +31,67 @@ class UserSerializer(serializers.ModelSerializer):
             'email',
             'first_name',
             'last_name',
+            'full_name',
             'job_title',
             'department',
             'role',
             'role_code',
             'is_active',
+            'date_joined',
             'last_activity_at',
             'created_at',
         ]
-        read_only_fields = ['id', 'last_activity_at', 'created_at']
+        read_only_fields = ['id', 'date_joined', 'last_activity_at', 'created_at']
+
+    def get_full_name(self, obj) -> str:
+        return obj.get_full_name().strip() or obj.username
+
+
+class AdminUserCreateSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, min_length=8)
+    role_code = serializers.ChoiceField(
+        choices=[Role.ADMIN, Role.DATA_ANALYST, Role.BUSINESS_MANAGER],
+        write_only=True,
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            'username',
+            'email',
+            'password',
+            'full_name',
+            'first_name',
+            'last_name',
+            'department',
+            'job_title',
+            'is_active',
+            'role_code',
+        ]
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
+
+    def create(self, validated_data):
+        full_name = validated_data.pop('full_name', '').strip()
+        role_code = validated_data.pop('role_code')
+        password = validated_data.pop('password')
+
+        if full_name and not validated_data.get('first_name'):
+            parts = full_name.split(None, 1)
+            validated_data['first_name'] = parts[0]
+            validated_data['last_name'] = parts[1] if len(parts) > 1 else ''
+
+        role, _ = Role.objects.get_or_create(
+            code=role_code,
+            defaults={'name': dict(Role.ROLE_CHOICES).get(role_code, role_code)},
+        )
+        user = User(**validated_data, role=role)
+        user.set_password(password)
+        user.save()
+        return user
 
 
 class RegisterSerializer(serializers.ModelSerializer):

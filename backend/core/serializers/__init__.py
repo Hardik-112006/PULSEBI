@@ -5,6 +5,7 @@ from .analytics import (
     DashboardWidgetSerializer,
 )
 from .auth import (
+    AdminUserCreateSerializer,
     ChangePasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
@@ -29,6 +30,7 @@ from .reporting import (
 __all__ = [
     'RoleSerializer',
     'UserSerializer',
+    'AdminUserCreateSerializer',
     'RegisterSerializer',
     'LoginSerializer',
     'ProfileUpdateSerializer',

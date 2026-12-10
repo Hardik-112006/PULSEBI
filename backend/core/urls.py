@@ -4,6 +4,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.views import (
     AIRecommendationViewSet,
+    AdminSystemMonitoringView,
     AlertViewSet,
     AnomalyResultsView,
     AuditLogViewSet,
@@ -13,14 +14,17 @@ from core.views import (
     DashboardWidgetViewSet,
     DataSourceViewSet,
     DatasetKPIView,
+    DatasetStaticChartView,
     DatasetViewSet,
     LoginView,
     LogoutView,
     PredictionsView,
     ProfileView,
+    QuarterlyAnalyticsView,
     RegisterView,
     ReportViewSet,
     RoleListView,
+    RoleManagementViewSet,
     RunAnomalyDetectionView,
     RunForecastView,
     RunRecommendationsView,
@@ -33,6 +37,7 @@ from core.views import (
 
 router = DefaultRouter()
 router.register(r'admin/users', UserManagementViewSet, basename='admin-users')
+router.register(r'admin/roles', RoleManagementViewSet, basename='admin-roles')
 router.register(r'data-sources', DataSourceViewSet, basename='data-sources')
 router.register(r'datasets', DatasetViewSet, basename='datasets')
 router.register(r'dashboards', DashboardViewSet, basename='dashboards')
@@ -52,9 +57,12 @@ urlpatterns = [
     path('auth/profile/', ProfileView.as_view(), name='auth-profile'),
     path('auth/change-password/', ChangePasswordView.as_view(), name='auth-change-password'),
     path('auth/roles/', RoleListView.as_view(), name='auth-roles'),
+    path('admin/monitoring/', AdminSystemMonitoringView.as_view(), name='admin-monitoring'),
     # Analytics & BI KPIs
     path('analytics/datasets/<int:dataset_id>/kpis/', DatasetKPIView.as_view(), name='dataset-kpis'),
     path('analytics/datasets/<int:dataset_id>/performance/', BusinessPerformanceView.as_view(), name='dataset-performance'),
+    path('analytics/datasets/<int:dataset_id>/quarterly/', QuarterlyAnalyticsView.as_view(), name='dataset-quarterly'),
+    path('analytics/datasets/<int:dataset_id>/chart/', DatasetStaticChartView.as_view(), name='dataset-chart'),
     path('analytics/datasets/<int:dataset_id>/trends/', TrendAnalysisView.as_view(), name='dataset-trends'),
     path('analytics/datasets/<int:dataset_id>/anomalies/', AnomalyResultsView.as_view(), name='dataset-anomalies'),
     path('analytics/datasets/<int:dataset_id>/predictions/', PredictionsView.as_view(), name='dataset-predictions'),

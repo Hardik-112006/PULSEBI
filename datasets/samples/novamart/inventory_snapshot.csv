@@ -1,0 +1,8 @@
+snapshot_date,product,category,stock_on_hand,reorder_level,warehouse_region
+2026-12-01,NovaBook Pro 15,Electronics,42,20,North
+2026-12-01,NovaTab 11,Electronics,65,25,West
+2026-12-01,StudioMonitor 27,Electronics,18,20,South
+2026-12-01,CloudHub USB-C,Electronics,150,40,East
+2026-12-01,AeroMouse Wireless,Electronics,210,50,North
+2026-12-01,ErgoDesk Stand,Furniture,28,15,East
+2026-12-01,Lumina Chair,Furniture,14,15,South

@@ -45,7 +45,12 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         dataset = serializer.validated_data['dataset']
-        if dataset.owner_id != request.user.id and get_user_role_code(request.user) != Role.ADMIN:
+        role_code = get_user_role_code(request.user)
+        if (
+            dataset.owner_id != request.user.id
+            and role_code != Role.ADMIN
+            and not (role_code == Role.BUSINESS_MANAGER and dataset.processing_status == dataset.STATUS_COMPLETED)
+        ):
             return Response(
                 {'error': 'You do not have permission to generate a report for this dataset.', 'status_code': 403},
                 status=status.HTTP_403_FORBIDDEN,

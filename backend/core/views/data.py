@@ -96,6 +96,57 @@ class DataSourceViewSet(viewsets.ModelViewSet):
         qs = dataset.processing_runs.all()
         return Response(DataProcessingRunSerializer(qs, many=True).data, status=status.HTTP_200_OK)
 
+    @action(detail=False, methods=['post'], url_path='import-demo')
+    def import_demo(self, request):
+        """Import NovaMart Retail demo datasets and run ETL automatically."""
+        demo_dir = Path(settings.PROJECT_ROOT) / 'datasets' / 'samples' / 'novamart'
+        if not demo_dir.exists():
+            return Response(
+                {'error': 'NovaMart demo datasets directory not found.', 'status_code': 404},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        requested_file = request.data.get('filename', 'sales_transactions.csv')
+        allowed_files = {
+            'sales_transactions.csv': 'NovaMart Retail — Sales Transactions (Demo)',
+            'products.csv': 'NovaMart Retail — Products Catalog (Demo)',
+            'customers.csv': 'NovaMart Retail — Customers (Demo)',
+            'quarterly_targets.csv': 'NovaMart Retail — Quarterly Targets (Demo)',
+            'inventory_snapshot.csv': 'NovaMart Retail — Inventory Snapshot (Demo)',
+        }
+        if requested_file not in allowed_files:
+            return Response(
+                {'error': 'Unsupported demo dataset file.', 'status_code': 400},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        src_path = demo_dir / requested_file
+        raw_dir = Path(settings.DATASETS_RAW_DIR)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        dest_path = raw_dir / f'{uuid.uuid4().hex[:8]}_{requested_file}'
+        dest_path.write_bytes(src_path.read_bytes())
+
+        df = pd.read_csv(dest_path)
+        schema_metadata = {str(col): str(dtype) for col, dtype in df.dtypes.items()}
+        dataset_name = allowed_files[requested_file]
+
+        dataset, _ = Dataset.objects.update_or_create(
+            owner=request.user,
+            name=dataset_name,
+            defaults={
+                'raw_file_path': str(dest_path),
+                'file_format': Dataset.FORMAT_CSV,
+                'file_size_bytes': dest_path.stat().st_size,
+                'row_count': int(len(df)),
+                'column_count': int(len(df.columns)),
+                'schema_metadata': schema_metadata,
+                'processing_status': Dataset.STATUS_PENDING,
+            },
+        )
+        dispatch_dataset_etl(dataset=dataset, user=request.user, run_async=False)
+        dataset.refresh_from_db()
+        return Response(DatasetSerializer(dataset).data, status=status.HTTP_201_CREATED)
+
     def perform_destroy(self, instance):
         log_audit_event(
             self.request.user,
@@ -150,14 +201,19 @@ class DatasetViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_permissions(self):
-        if self.action in ('upload', 'create', 'destroy', 'run_etl'):
+        if self.action in ('upload', 'create', 'destroy', 'run_etl', 'import_demo'):
             return [IsAuthenticated(), IsAdminOrAnalyst(), IsOwnerOrAdmin()]
         return [IsAuthenticated(), IsOwnerOrAdmin()]
 
     def get_queryset(self):
         user = self.request.user
-        if get_user_role_code(user) == Role.ADMIN:
+        role_code = get_user_role_code(user)
+        if role_code == Role.ADMIN:
             return Dataset.objects.select_related('owner', 'data_source').all()
+        if role_code == Role.BUSINESS_MANAGER:
+            return Dataset.objects.select_related('owner', 'data_source').filter(
+                processing_status=Dataset.STATUS_COMPLETED
+            ) | Dataset.objects.select_related('owner', 'data_source').filter(owner=user)
         return Dataset.objects.select_related('owner', 'data_source').filter(owner=user)
 
     def create(self, request, *args, **kwargs):
@@ -315,6 +371,57 @@ class DatasetViewSet(viewsets.ModelViewSet):
         dataset = self.get_object()
         qs = dataset.processing_runs.all()
         return Response(DataProcessingRunSerializer(qs, many=True).data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['post'], url_path='import-demo')
+    def import_demo(self, request):
+        """Import NovaMart Retail demo datasets and run ETL automatically."""
+        demo_dir = Path(settings.PROJECT_ROOT) / 'datasets' / 'samples' / 'novamart'
+        if not demo_dir.exists():
+            return Response(
+                {'error': 'NovaMart demo datasets directory not found.', 'status_code': 404},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        requested_file = request.data.get('filename', 'sales_transactions.csv')
+        allowed_files = {
+            'sales_transactions.csv': 'NovaMart Retail — Sales Transactions (Demo)',
+            'products.csv': 'NovaMart Retail — Products Catalog (Demo)',
+            'customers.csv': 'NovaMart Retail — Customers (Demo)',
+            'quarterly_targets.csv': 'NovaMart Retail — Quarterly Targets (Demo)',
+            'inventory_snapshot.csv': 'NovaMart Retail — Inventory Snapshot (Demo)',
+        }
+        if requested_file not in allowed_files:
+            return Response(
+                {'error': 'Unsupported demo dataset file.', 'status_code': 400},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        src_path = demo_dir / requested_file
+        raw_dir = Path(settings.DATASETS_RAW_DIR)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        dest_path = raw_dir / f'{uuid.uuid4().hex[:8]}_{requested_file}'
+        dest_path.write_bytes(src_path.read_bytes())
+
+        df = pd.read_csv(dest_path)
+        schema_metadata = {str(col): str(dtype) for col, dtype in df.dtypes.items()}
+        dataset_name = allowed_files[requested_file]
+
+        dataset, _ = Dataset.objects.update_or_create(
+            owner=request.user,
+            name=dataset_name,
+            defaults={
+                'raw_file_path': str(dest_path),
+                'file_format': Dataset.FORMAT_CSV,
+                'file_size_bytes': dest_path.stat().st_size,
+                'row_count': int(len(df)),
+                'column_count': int(len(df.columns)),
+                'schema_metadata': schema_metadata,
+                'processing_status': Dataset.STATUS_PENDING,
+            },
+        )
+        dispatch_dataset_etl(dataset=dataset, user=request.user, run_async=False)
+        dataset.refresh_from_db()
+        return Response(DatasetSerializer(dataset).data, status=status.HTTP_201_CREATED)
 
     def perform_destroy(self, instance):
         for path_str in (instance.raw_file_path, instance.processed_file_path):
