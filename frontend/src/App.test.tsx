@@ -65,6 +65,8 @@ describe('App Integration & Routing', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Welcome Back')).toBeInTheDocument();
+      expect(screen.getByText('PulseBI')).toBeInTheDocument();
+      expect(screen.getByText('PulseBI Analytics')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
 
@@ -76,6 +78,17 @@ describe('App Integration & Routing', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
     expect(passwordInput.type).toBe('password');
+
+    // Navigate from Login -> Create Account -> Login
+    fireEvent.click(screen.getByRole('link', { name: 'Create Account' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument();
+      expect(screen.getByText('PulseBI')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('link', { name: 'Log in' }));
+    await waitFor(() => {
+      expect(screen.getByText('Welcome Back')).toBeInTheDocument();
+    });
   });
 
   it('renders authenticated Dashboard with live KPI values and theme toggle', async () => {
