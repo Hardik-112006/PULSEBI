@@ -14,10 +14,10 @@ export function AuthSplitLayout({ heading, subheading, children }: AuthSplitLayo
         <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white">
-              PW
+              PB
             </div>
             <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              PW Pulse BI
+              Pulse BI
             </span>
           </div>
 
@@ -34,7 +34,7 @@ export function AuthSplitLayout({ heading, subheading, children }: AuthSplitLayo
           <div className="flex justify-end">
             <span className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
               <span className="h-2 w-2 rounded-full bg-indigo-600" />
-              PW Pulse BI Platform
+              Pulse BI Platform
             </span>
           </div>
 

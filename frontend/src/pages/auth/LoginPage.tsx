@@ -35,7 +35,7 @@ export function LoginPage() {
   return (
     <AuthSplitLayout
       heading="Welcome Back"
-      subheading="Sign in to your PW Pulse BI workspace."
+      subheading="Sign in to your Pulse BI workspace."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

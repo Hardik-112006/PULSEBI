@@ -65,8 +65,8 @@ describe('App Integration & Routing', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Welcome Back')).toBeInTheDocument();
-      expect(screen.getByText('PW Pulse BI')).toBeInTheDocument();
-      expect(screen.getByText('PW Pulse BI Platform')).toBeInTheDocument();
+      expect(screen.getByText('Pulse BI')).toBeInTheDocument();
+      expect(screen.getByText('Pulse BI Platform')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
 
@@ -83,7 +83,7 @@ describe('App Integration & Routing', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Create Account' }));
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument();
-      expect(screen.getByText('PW Pulse BI')).toBeInTheDocument();
+      expect(screen.getByText('Pulse BI')).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('link', { name: 'Log in' }));
     await waitFor(() => {
