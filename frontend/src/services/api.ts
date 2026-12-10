@@ -2,7 +2,10 @@ import axios from 'axios';
 import type {
   AIAnalyticsRun,
   AIRecommendation,
+  AdminMonitoringData,
+  AdminUserSummary,
   AlertItem,
+  AuditLogItem,
   AuthTokens,
   DataProcessingRun,
   DataSource,
@@ -10,7 +13,10 @@ import type {
   DatasetKPIResponse,
   DatasetPreview,
   PaginatedResponse,
+  QuarterlyAnalyticsResponse,
   ReportItem,
+  Role,
+  RoleCode,
   TrendResponse,
   User,
 } from '../types/api';
@@ -188,17 +194,120 @@ export async function deleteDataset(id: number) {
 
 export async function fetchDatasetKPIs(
   datasetId: number,
-  filters?: { start_date?: string; end_date?: string; category?: string; product?: string }
+  filters?: {
+    start_date?: string;
+    end_date?: string;
+    category?: string;
+    product?: string;
+    region?: string;
+    year?: string;
+    quarter?: string;
+    month?: string;
+  }
 ) {
   const params = new URLSearchParams();
   if (filters?.start_date) params.set('start_date', filters.start_date);
   if (filters?.end_date) params.set('end_date', filters.end_date);
   if (filters?.category) params.set('category', filters.category);
   if (filters?.product) params.set('product', filters.product);
+  if (filters?.region) params.set('region', filters.region);
+  if (filters?.year) params.set('year', filters.year);
+  if (filters?.quarter) params.set('quarter', filters.quarter);
+  if (filters?.month) params.set('month', filters.month);
   const query = params.toString() ? `?${params.toString()}` : '';
   const { data } = await apiClient.get<DatasetKPIResponse>(
     `/analytics/datasets/${datasetId}/kpis/${query}`
   );
+  return data;
+}
+
+export async function fetchDatasetQuarterly(
+  datasetId: number,
+  filters?: { year?: string; category?: string; region?: string }
+) {
+  const params = new URLSearchParams();
+  if (filters?.year) params.set('year', filters.year);
+  if (filters?.category) params.set('category', filters.category);
+  if (filters?.region) params.set('region', filters.region);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  const { data } = await apiClient.get<QuarterlyAnalyticsResponse>(
+    `/analytics/datasets/${datasetId}/quarterly/${query}`
+  );
+  return data;
+}
+
+export async function fetchDatasetChartBlob(datasetId: number, chartType: 'monthly' | 'quarterly') {
+  const { data } = await apiClient.get<Blob>(
+    `/analytics/datasets/${datasetId}/chart/?type=${chartType}`,
+    { responseType: 'blob' }
+  );
+  return data;
+}
+
+export async function importDemoDataset(filename: string) {
+  const { data } = await apiClient.post<Dataset>('/datasets/import-demo/', { filename });
+  return data;
+}
+
+export async function fetchAdminUsers(params?: { search?: string; role?: string; is_active?: string }) {
+  const q = new URLSearchParams();
+  if (params?.search) q.set('search', params.search);
+  if (params?.role) q.set('role', params.role);
+  if (params?.is_active) q.set('is_active', params.is_active);
+  const query = q.toString() ? `?${q.toString()}` : '';
+  const { data } = await apiClient.get<PaginatedResponse<User>>(`/admin/users/${query}`);
+  return data;
+}
+
+export async function createAdminUser(payload: {
+  username: string;
+  email: string;
+  password: string;
+  full_name: string;
+  department: string;
+  role_code: RoleCode;
+  is_active: boolean;
+}) {
+  const { data } = await apiClient.post<User>('/admin/users/', payload);
+  return data;
+}
+
+export async function updateAdminUser(
+  id: number,
+  payload: Partial<{
+    first_name: string;
+    last_name: string;
+    email: string;
+    department: string;
+    is_active: boolean;
+    role_code: RoleCode;
+  }>
+) {
+  const { data } = await apiClient.patch<User>(`/admin/users/${id}/`, payload);
+  return data;
+}
+
+export async function fetchAdminUserSummary() {
+  const { data } = await apiClient.get<AdminUserSummary>('/admin/users/summary/');
+  return data;
+}
+
+export async function fetchAdminRoles() {
+  const { data } = await apiClient.get<PaginatedResponse<Role>>('/admin/roles/');
+  return data;
+}
+
+export async function fetchAdminMonitoring() {
+  const { data } = await apiClient.get<AdminMonitoringData>('/admin/monitoring/');
+  return data;
+}
+
+export async function fetchAuditLogs(params?: { action?: string; entity?: string }) {
+  const q = new URLSearchParams();
+  if (params?.action) q.set('action', params.action);
+  if (params?.entity) q.set('entity', params.entity);
+  const query = q.toString() ? `?${q.toString()}` : '';
+  const { data } = await apiClient.get<PaginatedResponse<AuditLogItem>>(`/audit-logs/${query}`);
   return data;
 }
 

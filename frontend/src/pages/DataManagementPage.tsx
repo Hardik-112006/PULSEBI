@@ -16,6 +16,7 @@ import {
   fetchDataSources,
   fetchDatasetRuns,
   fetchDatasets,
+  importDemoDataset,
   previewDataset,
   runDatasetEtl,
   uploadDataset,
@@ -171,6 +172,45 @@ export function DataManagementPage() {
           {error}
         </div>
       )}
+
+      {/* NovaMart Demo Quick Import */}
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">NovaMart Retail Demo Datasets</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Import and automatically clean NovaMart Retail sample files for immediate BI & ML testing.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              'sales_transactions.csv',
+              'products.csv',
+              'customers.csv',
+              'quarterly_targets.csv',
+              'inventory_snapshot.csv',
+            ].map((fname) => (
+              <button
+                key={fname}
+                type="button"
+                onClick={async () => {
+                  setError(null);
+                  try {
+                    const ds = await importDemoDataset(fname);
+                    setMessage(`Imported & cleaned "${ds.name}".`);
+                    await loadAll();
+                  } catch {
+                    setError(`Failed to import ${fname}.`);
+                  }
+                }}
+                className="rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
+              >
+                + {fname}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Upload Dataset */}
       <form

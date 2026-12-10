@@ -23,6 +23,7 @@ vi.mock('./services/api', async (importOriginal) => {
     fetchReports: vi.fn(),
     fetchAlerts: vi.fn(),
     sendAssistantChat: vi.fn(),
+    fetchAdminMonitoring: vi.fn(),
   };
 });
 
@@ -131,6 +132,31 @@ describe('App Integration & Routing', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Access Restricted')).toBeInTheDocument();
+    });
+  });
+
+  it('renders Admin Overview and User Management sidebar for Admin role', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce({
+      ...mockManagerUser,
+      username: 'admin_user',
+      role: { id: 1, code: 'ADMIN', name: 'Admin', description: '', permissions: {} },
+    });
+    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(0);
+    vi.mocked(api.fetchAdminMonitoring).mockResolvedValueOnce({
+      users: { total: 3, active: 3 },
+      data_sources: { total: 1, active: 1 },
+      datasets: { total: 1, completed: 1, failed: 0 },
+      etl_runs: { total: 1, success: 1, failed: 0, recent: [] },
+      ml_runs: { total: 0, recent: [] },
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Admin Overview & System Monitoring')).toBeInTheDocument();
+      expect(screen.getByText('User Management')).toBeInTheDocument();
+      expect(screen.getByText('Role Management')).toBeInTheDocument();
     });
   });
 

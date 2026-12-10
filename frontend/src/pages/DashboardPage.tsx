@@ -64,13 +64,22 @@ export function DashboardPage() {
       .finally(() => setLoading(false));
   }, [selectedId]);
 
+  const isDemo = kpiData?.dataset_name.toLowerCase().includes('demo');
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Executive BI Dashboard</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight">Executive BI Dashboard</h1>
+            {isDemo && (
+              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                Demo Company
+              </span>
+            )}
+          </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Real-time KPIs and performance overview computed from authorized datasets.
+            Real-time KPIs, period growth, and performance overview computed from authorized datasets.
           </p>
         </div>
         <DatasetSelector
@@ -88,15 +97,15 @@ export function DashboardPage() {
 
       {!loading && datasets.length === 0 && (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-          <h2 className="text-lg font-semibold">No Datasets Available</h2>
+          <h2 className="text-lg font-semibold">No Processed Datasets Available</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Upload a CSV or Excel business dataset in Data Management to populate your BI dashboard.
+            Ask your Data Analyst to upload & process a dataset, or open Analytics once data is ready.
           </p>
           <Link
-            to="/data-management"
+            to="/analytics"
             className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            Go to Data Management
+            Open Analytics
           </Link>
         </div>
       )}
@@ -118,19 +127,26 @@ export function DashboardPage() {
             <KPICard
               title="Total Revenue"
               value={formatCurrency(kpiData.kpis.total_revenue)}
-              growthPct={trendData?.growth_rate_pct}
+              growthPct={kpiData.kpis.revenue_growth_pct ?? trendData?.growth_rate_pct}
               icon={DollarSign}
               unavailable={kpiData.unavailable_kpis.includes('total_revenue')}
             />
             <KPICard
               title="Total Sales (Units)"
               value={kpiData.kpis.total_sales?.toLocaleString() ?? null}
+              growthPct={kpiData.kpis.sales_growth_pct}
               icon={Package}
               unavailable={kpiData.unavailable_kpis.includes('total_sales')}
             />
             <KPICard
               title="Total Orders"
               value={kpiData.kpis.total_orders.toLocaleString()}
+              subtitle={
+                kpiData.returned_orders_excluded
+                  ? `${kpiData.returned_orders_excluded} returned excluded`
+                  : undefined
+              }
+              growthPct={kpiData.kpis.order_growth_pct}
               icon={ShoppingCart}
             />
             <KPICard
@@ -141,21 +157,53 @@ export function DashboardPage() {
             <KPICard
               title="Total Customers"
               value={kpiData.kpis.customer_count?.toLocaleString() ?? null}
+              growthPct={kpiData.kpis.customer_growth_pct}
               icon={Users}
               unavailable={kpiData.unavailable_kpis.includes('customer_count')}
             />
             <KPICard
-              title="Profit"
+              title="Total Profit"
               value={formatCurrency(kpiData.kpis.profit)}
               subtitle={
                 kpiData.kpis.profit_margin !== null
-                  ? `Margin: ${kpiData.kpis.profit_margin}%`
+                  ? `Profit Margin: ${kpiData.kpis.profit_margin}%`
                   : undefined
               }
               icon={Wallet}
               unavailable={kpiData.unavailable_kpis.includes('profit')}
             />
           </div>
+
+          {kpiData.kpi_improvements && kpiData.kpi_improvements.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="text-base font-semibold">KPI Period-over-Period Improvement</h2>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {kpiData.kpi_improvements.map((item) => (
+                  <div
+                    key={item.metric}
+                    className="rounded-lg border border-slate-100 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50"
+                  >
+                    <p className="text-xs font-medium text-slate-500">{item.metric}</p>
+                    <p className="mt-1 text-lg font-bold">
+                      {item.current_value.toLocaleString()}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Prev: {item.previous_value.toLocaleString()} •{' '}
+                      <span
+                        className={
+                          (item.growth_pct ?? 0) >= 0 ? 'font-semibold text-emerald-600' : 'font-semibold text-rose-600'
+                        }
+                      >
+                        {item.growth_pct !== null
+                          ? `${item.growth_pct >= 0 ? '+' : ''}${item.growth_pct}%`
+                          : 'N/A'}
+                      </span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
@@ -183,21 +231,21 @@ export function DashboardPage() {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-base font-semibold">Top Performing Products</h2>
-              {kpiData.product_performance.length > 0 ? (
+              <h2 className="text-base font-semibold">Quarterly Revenue Comparison</h2>
+              {kpiData.quarterly_performance && kpiData.quarterly_performance.length > 0 ? (
                 <PlotlyChart
                   data={[
                     {
-                      x: kpiData.product_performance.map((p) => p.product),
-                      y: kpiData.product_performance.map((p) => p.revenue),
+                      x: kpiData.quarterly_performance.map((q) => q.period),
+                      y: kpiData.quarterly_performance.map((q) => q.total_revenue ?? 0),
                       type: 'bar',
-                      marker: { color: '#6366f1' },
+                      marker: { color: '#10b981' },
                     },
                   ]}
                 />
               ) : (
                 <p className="py-12 text-center text-sm text-slate-500">
-                  Product or revenue column unavailable.
+                  Quarterly data unavailable.
                 </p>
               )}
             </div>

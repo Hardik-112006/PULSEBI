@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AIAssistantPage } from './pages/AIAssistantPage';
 import { AIInsightsPage } from './pages/AIInsightsPage';
@@ -12,9 +12,21 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ForecastingPage } from './pages/ForecastingPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { AuditLogsPage } from './pages/admin/AuditLogsPage';
+import { RoleManagementPage } from './pages/admin/RoleManagementPage';
+import { UserManagementPage } from './pages/admin/UserManagementPage';
+import { AnalystOverviewPage } from './pages/analyst/AnalystOverviewPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+
+function RoleHomeRedirect() {
+  const { roleCode } = useAuth();
+  if (roleCode === 'ADMIN') return <Navigate to="/admin" replace />;
+  if (roleCode === 'DATA_ANALYST') return <Navigate to="/analyst" replace />;
+  return <DashboardPage />;
+}
 
 export function App() {
   return (
@@ -31,7 +43,67 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <Layout>
-                    <DashboardPage />
+                    <RoleHomeRedirect />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Layout>
+                    <AdminOverviewPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Layout>
+                    <UserManagementPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/roles"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Layout>
+                    <RoleManagementPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/monitoring"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Layout>
+                    <AdminOverviewPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/audit-logs"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Layout>
+                    <AuditLogsPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analyst"
+              element={
+                <ProtectedRoute allowedRoles={['DATA_ANALYST']}>
+                  <Layout>
+                    <AnalystOverviewPage />
                   </Layout>
                 </ProtectedRoute>
               }
@@ -39,7 +111,7 @@ export function App() {
             <Route
               path="/analytics"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['BUSINESS_MANAGER', 'DATA_ANALYST', 'ADMIN']}>
                   <Layout>
                     <AnalyticsPage />
                   </Layout>
@@ -79,7 +151,7 @@ export function App() {
             <Route
               path="/ai-assistant"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['BUSINESS_MANAGER', 'ADMIN']}>
                   <Layout>
                     <AIAssistantPage />
                   </Layout>
@@ -89,7 +161,7 @@ export function App() {
             <Route
               path="/reports"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['BUSINESS_MANAGER', 'ADMIN']}>
                   <Layout>
                     <ReportsPage />
                   </Layout>
