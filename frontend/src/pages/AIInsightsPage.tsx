@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react';
+import { DatasetSelector } from '../components/DatasetSelector';
+import {
+  fetchDatasetAnomalies,
+  fetchDatasetPredictions,
+  fetchDatasets,
+  fetchDatasetTrends,
+  fetchRecommendations,
+  updateRecommendationStatus,
+} from '../services/api';
+import type {
+  AIAnalyticsRun,
+  AIRecommendation,
+  Dataset,
+  TrendResponse,
+} from '../types/api';
+
+export function AIInsightsPage() {
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [trend, setTrend] = useState<TrendResponse | null>(null);
+  const [anomalies, setAnomalies] = useState<AIAnalyticsRun[]>([]);
+  const [predictions, setPredictions] = useState<AIAnalyticsRun[]>([]);
+  const [recommendations, setRecommendations] = useState<AIRecommendation[]>([]);
+
+  useEffect(() => {
+    fetchDatasets().then((res) => {
+      setDatasets(res.results);
+      if (res.results.length > 0) setSelectedId(res.results[0].id);
+    });
+    fetchRecommendations().then((res) => setRecommendations(res.results));
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    Promise.all([
+      fetchDatasetTrends(selectedId),
+      fetchDatasetAnomalies(selectedId),
+      fetchDatasetPredictions(selectedId),
+    ]).then(([tr, anom, pred]) => {
+      setTrend(tr);
+      setAnomalies(anom.results);
+      setPredictions(pred.predictions);
+    });
+  }, [selectedId]);
+
+  const handleStatusChange = async (
+    id: number,
+    status: AIRecommendation['status']
+  ) => {
+    const updated = await updateRecommendationStatus(id, status);
+    setRecommendations((prev) => prev.map((r) => (r.id === id ? updated : r)));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">AI Insights & Recommendations</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Trend diagnostics, anomaly detections, and actionable business recommendations.
+          </p>
+        </div>
+        <DatasetSelector
+          datasets={datasets}
+          selectedId={selectedId}
+          onChange={setSelectedId}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-semibold uppercase text-slate-500">Trend Direction</p>
+          <p className="mt-2 text-xl font-bold capitalize">
+            {trend?.trend_direction.replace('_', ' ') ?? '—'}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Growth: {trend?.growth_rate_pct !== null && trend?.growth_rate_pct !== undefined ? `${trend.growth_rate_pct}%` : 'N/A'}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-semibold uppercase text-slate-500">Anomaly Runs</p>
+          <p className="mt-2 text-xl font-bold">{anomalies.length}</p>
+          <p className="mt-1 text-xs text-slate-500">Executed anomaly scans for dataset</p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-semibold uppercase text-slate-500">Forecast Runs</p>
+          <p className="mt-2 text-xl font-bold">{predictions.length}</p>
+          <p className="mt-1 text-xs text-slate-500">ML prediction models recorded</p>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="text-base font-semibold">AI Business Recommendations</h2>
+        <div className="mt-4 space-y-3">
+          {recommendations.map((rec) => (
+            <div
+              key={rec.id}
+              className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-slate-200 p-4 dark:border-slate-800"
+            >
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                    {rec.priority}
+                  </span>
+                  <h3 className="text-sm font-semibold">{rec.title}</h3>
+                </div>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                  {rec.recommendation_text}
+                </p>
+              </div>
+              <select
+                value={rec.status}
+                onChange={(e) =>
+                  handleStatusChange(rec.id, e.target.value as AIRecommendation['status'])
+                }
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="NEW">New</option>
+                <option value="REVIEWED">Reviewed</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="IMPLEMENTED">Implemented</option>
+                <option value="DISMISSED">Dismissed</option>
+              </select>
+            </div>
+          ))}
+          {recommendations.length === 0 && (
+            <p className="py-6 text-center text-sm text-slate-500">
+              No AI recommendations generated yet. Run ML analytics in Phase 6 to populate recommendations.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
