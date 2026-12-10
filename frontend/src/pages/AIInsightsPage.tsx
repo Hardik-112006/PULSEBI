@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { DatasetSelector } from '../components/DatasetSelector';
 import {
   fetchDatasetAnomalies,
@@ -6,6 +7,9 @@ import {
   fetchDatasets,
   fetchDatasetTrends,
   fetchRecommendations,
+  runDatasetAnomalies,
+  runDatasetRecommendations,
+  runDatasetRootCause,
   updateRecommendationStatus,
 } from '../services/api';
 import type {
@@ -22,27 +26,47 @@ export function AIInsightsPage() {
   const [anomalies, setAnomalies] = useState<AIAnalyticsRun[]>([]);
   const [predictions, setPredictions] = useState<AIAnalyticsRun[]>([]);
   const [recommendations, setRecommendations] = useState<AIRecommendation[]>([]);
+  const [running, setRunning] = useState(false);
+
+  const loadInsights = (datasetId: number) => {
+    Promise.all([
+      fetchDatasetTrends(datasetId),
+      fetchDatasetAnomalies(datasetId),
+      fetchDatasetPredictions(datasetId),
+      fetchRecommendations(),
+    ]).then(([tr, anom, pred, recs]) => {
+      setTrend(tr);
+      setAnomalies(anom.results);
+      setPredictions(pred.predictions);
+      setRecommendations(recs.results);
+    });
+  };
 
   useEffect(() => {
     fetchDatasets().then((res) => {
       setDatasets(res.results);
       if (res.results.length > 0) setSelectedId(res.results[0].id);
     });
-    fetchRecommendations().then((res) => setRecommendations(res.results));
   }, []);
 
   useEffect(() => {
-    if (!selectedId) return;
-    Promise.all([
-      fetchDatasetTrends(selectedId),
-      fetchDatasetAnomalies(selectedId),
-      fetchDatasetPredictions(selectedId),
-    ]).then(([tr, anom, pred]) => {
-      setTrend(tr);
-      setAnomalies(anom.results);
-      setPredictions(pred.predictions);
-    });
+    if (selectedId) loadInsights(selectedId);
   }, [selectedId]);
+
+  const handleRunInsights = async () => {
+    if (!selectedId) return;
+    setRunning(true);
+    try {
+      await Promise.all([
+        runDatasetAnomalies(selectedId),
+        runDatasetRootCause(selectedId),
+        runDatasetRecommendations(selectedId),
+      ]);
+      loadInsights(selectedId);
+    } finally {
+      setRunning(false);
+    }
+  };
 
   const handleStatusChange = async (
     id: number,
@@ -58,14 +82,25 @@ export function AIInsightsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">AI Insights & Recommendations</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Trend diagnostics, anomaly detections, and actionable business recommendations.
+            Trend diagnostics, anomaly detections, root cause attribution, and business actions.
           </p>
         </div>
-        <DatasetSelector
-          datasets={datasets}
-          selectedId={selectedId}
-          onChange={setSelectedId}
-        />
+        <div className="flex items-center gap-3">
+          <DatasetSelector
+            datasets={datasets}
+            selectedId={selectedId}
+            onChange={setSelectedId}
+          />
+          <button
+            type="button"
+            disabled={!selectedId || running}
+            onClick={handleRunInsights}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          >
+            <Sparkles className="h-4 w-4" />
+            {running ? 'Analyzing...' : 'Run AI Analysis'}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -82,7 +117,9 @@ export function AIInsightsPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase text-slate-500">Anomaly Runs</p>
           <p className="mt-2 text-xl font-bold">{anomalies.length}</p>
-          <p className="mt-1 text-xs text-slate-500">Executed anomaly scans for dataset</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Latest anomalies detected: {(anomalies[0]?.results?.anomaly_count as number) ?? 0}
+          </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -128,7 +165,7 @@ export function AIInsightsPage() {
           ))}
           {recommendations.length === 0 && (
             <p className="py-6 text-center text-sm text-slate-500">
-              No AI recommendations generated yet. Run ML analytics in Phase 6 to populate recommendations.
+              Click <strong>Run AI Analysis</strong> above to generate evidence-backed recommendations.
             </p>
           )}
         </div>

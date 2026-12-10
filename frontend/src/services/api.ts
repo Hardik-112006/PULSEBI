@@ -281,4 +281,45 @@ export async function markAllAlertsRead() {
   return data;
 }
 
+export async function runDatasetForecast(
+  datasetId: number,
+  payload: { target_metric: 'revenue' | 'sales'; freq: 'D' | 'W' | 'M'; horizon: number }
+) {
+  const { data } = await apiClient.post<AIAnalyticsRun>(
+    `/ml/datasets/${datasetId}/forecast/`,
+    payload
+  );
+  return data;
+}
+
+export async function runDatasetAnomalies(datasetId: number) {
+  const { data } = await apiClient.post<AIAnalyticsRun>(`/ml/datasets/${datasetId}/anomalies/`);
+  return data;
+}
+
+export async function runDatasetRootCause(datasetId: number) {
+  const { data } = await apiClient.post<AIAnalyticsRun>(`/ml/datasets/${datasetId}/root-cause/`);
+  return data;
+}
+
+export async function runDatasetRecommendations(datasetId: number) {
+  const { data } = await apiClient.post<AIRecommendation[]>(
+    `/ml/datasets/${datasetId}/recommendations/`
+  );
+  return data;
+}
+
+export async function sendAssistantChat(payload: {
+  question: string;
+  dataset_id?: number;
+  history?: Array<{ role: string; text: string }>;
+}) {
+  const { data } = await apiClient.post<{
+    answer: string;
+    provider: string;
+    grounded: boolean;
+  }>('/assistant/chat/', payload);
+  return data;
+}
+
 export default apiClient;

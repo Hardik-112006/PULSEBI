@@ -31,6 +31,7 @@ AI BUSINESS INTELLIGENCE DASHBOARD/
 - [x] **Phase 3:** Django Backend & REST APIs (JWT auth, RBAC, Data Sources, Datasets, Dashboards, KPIs, Analytics, Reports, Alerts, Audit Logs & OpenAPI docs)
 - [x] **Phase 4 (ETL Engine):** Data Ingestion & ETL Pipeline (`EXTRACT -> TRANSFORM -> VALIDATE -> LOAD`, CSV/Excel connectors, schema mapping, async ETL runs)
 - [x] **Phase 5 (Frontend & BI Dashboard):** React + Tailwind + Plotly.js + Axios SaaS UI (Auth, KPI Dashboard, Analytics Filters, Data/ETL Management, AI Insights, Forecasting, Chat UI, Reports, Alerts, Settings)
+- [x] **Phase 6 (AI & ML Engine):** Scikit-learn Forecasting (MAE/RMSE/R²), Isolation Forest Anomaly Detection, Trend & Root Cause Analysis, Recommendations & Grounded AI Assistant
 - [ ] **Phase 3:** Data Ingestion, Automated ETL & Dataset Management
 - [ ] **Phase 4:** KPI Engine & Interactive BI Dashboard
 - [ ] **Phase 5:** AI/ML Analytics (Forecasting, Anomaly Detection, Trend & Root Cause)

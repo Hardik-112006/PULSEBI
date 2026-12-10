@@ -19,6 +19,13 @@ from .auth import (
 )
 from .data import DataSourceViewSet, DatasetViewSet
 from .health import health_check
+from .ml import (
+    AssistantChatView,
+    RunAnomalyDetectionView,
+    RunForecastView,
+    RunRecommendationsView,
+    RunRootCauseView,
+)
 from .reporting import AlertViewSet, AuditLogViewSet, ReportViewSet
 
 __all__ = [
@@ -43,4 +50,9 @@ __all__ = [
     'ReportViewSet',
     'AlertViewSet',
     'AuditLogViewSet',
+    'RunForecastView',
+    'RunAnomalyDetectionView',
+    'RunRootCauseView',
+    'RunRecommendationsView',
+    'AssistantChatView',
 ]

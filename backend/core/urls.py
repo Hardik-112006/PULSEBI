@@ -21,8 +21,13 @@ from core.views import (
     RegisterView,
     ReportViewSet,
     RoleListView,
+    RunAnomalyDetectionView,
+    RunForecastView,
+    RunRecommendationsView,
+    RunRootCauseView,
     TrendAnalysisView,
     UserManagementViewSet,
+    AssistantChatView,
     health_check,
 )
 
@@ -53,5 +58,11 @@ urlpatterns = [
     path('analytics/datasets/<int:dataset_id>/trends/', TrendAnalysisView.as_view(), name='dataset-trends'),
     path('analytics/datasets/<int:dataset_id>/anomalies/', AnomalyResultsView.as_view(), name='dataset-anomalies'),
     path('analytics/datasets/<int:dataset_id>/predictions/', PredictionsView.as_view(), name='dataset-predictions'),
+    # ML Execution & Grounded AI Assistant
+    path('ml/datasets/<int:dataset_id>/forecast/', RunForecastView.as_view(), name='ml-forecast'),
+    path('ml/datasets/<int:dataset_id>/anomalies/', RunAnomalyDetectionView.as_view(), name='ml-anomalies'),
+    path('ml/datasets/<int:dataset_id>/root-cause/', RunRootCauseView.as_view(), name='ml-root-cause'),
+    path('ml/datasets/<int:dataset_id>/recommendations/', RunRecommendationsView.as_view(), name='ml-recommendations'),
+    path('assistant/chat/', AssistantChatView.as_view(), name='assistant-chat'),
     path('', include(router.urls)),
 ]

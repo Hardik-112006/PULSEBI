@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Bot, Send, User as UserIcon } from 'lucide-react';
-import apiClient from '../services/api';
+import { DatasetSelector } from '../components/DatasetSelector';
+import { fetchDatasets, sendAssistantChat } from '../services/api';
+import type { Dataset } from '../types/api';
 
 interface ChatMessage {
   id: string;
@@ -9,14 +11,16 @@ interface ChatMessage {
 }
 
 const SUGGESTED_QUESTIONS = [
-  'Why did sales decrease this month?',
-  'Which product generated the highest revenue?',
+  'Why did revenue decrease?',
+  'What are the top-selling products?',
   "Predict next month's sales.",
-  'Which products are underperforming?',
-  'What business improvements do you recommend?',
+  'Which category needs attention?',
+  'What actions should management take?',
 ];
 
 export function AIAssistantPage() {
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -27,6 +31,13 @@ export function AIAssistantPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    fetchDatasets().then((res) => {
+      setDatasets(res.results);
+      if (res.results.length > 0) setSelectedId(res.results[0].id);
+    });
+  }, []);
+
   const sendQuestion = async (question: string) => {
     if (!question.trim()) return;
     const userMsg: ChatMessage = {
@@ -34,13 +45,16 @@ export function AIAssistantPage() {
       role: 'user',
       text: question.trim(),
     };
-    setMessages((prev) => [...prev, userMsg]);
+    const nextMessages = [...messages, userMsg];
+    setMessages(nextMessages);
     setInput('');
     setLoading(true);
 
     try {
-      const { data } = await apiClient.post<{ answer: string }>('/assistant/chat/', {
+      const data = await sendAssistantChat({
         question: userMsg.text,
+        dataset_id: selectedId ?? undefined,
+        history: nextMessages.map((m) => ({ role: m.role, text: m.text })),
       });
       setMessages((prev) => [
         ...prev,
@@ -52,7 +66,7 @@ export function AIAssistantPage() {
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          text: 'Backend AI Chat endpoint (POST /api/assistant/chat/) is not yet available. It will be implemented in Phase 6 so answers are strictly grounded in your authorized datasets without inventing numbers.',
+          text: 'Unable to retrieve analytics context for this question. Verify that a dataset is uploaded.',
         },
       ]);
     } finally {
@@ -67,11 +81,18 @@ export function AIAssistantPage() {
 
   return (
     <div className="flex h-[calc(100vh-8rem)] flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">AI Business Assistant</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Natural-language Q&A grounded in your authorized datasets and analytics.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">AI Business Assistant</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Natural-language Q&A grounded in your authorized datasets and analytics.
+          </p>
+        </div>
+        <DatasetSelector
+          datasets={datasets}
+          selectedId={selectedId}
+          onChange={setSelectedId}
+        />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -99,7 +120,7 @@ export function AIAssistantPage() {
               </div>
             )}
             <div
-              className={`max-w-xl rounded-2xl px-4 py-2.5 text-sm ${
+              className={`max-w-xl whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm ${
                 msg.role === 'user'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
