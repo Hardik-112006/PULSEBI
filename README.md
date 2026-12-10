@@ -1,0 +1,39 @@
+# AI-Driven Business Intelligence Dashboard
+
+An intelligent, full-stack Business Intelligence platform that transforms raw business data into interactive visualizations, KPI analytics, ML predictions, anomaly detection, actionable recommendations, and natural-language insights.
+
+## Project Structure
+
+```text
+AI BUSINESS INTELLIGENCE DASHBOARD/
+├── frontend/          # React + TypeScript + Tailwind CSS + Plotly.js + Axios + React Router
+├── backend/           # Django + Django REST Framework + PostgreSQL / SQLite dev fallback
+├── database/          # Database schema documentation, SQL scripts, and ERD references
+├── ml_engine/         # Data cleaning, ETL pipelines, forecasting, anomaly detection & AI modules
+├── datasets/          # Local dataset storage (raw/ and processed/ kept strictly separate)
+├── documentation/     # System architecture, API specs, and setup guides
+├── .env.example       # Environment variable template
+└── README.md          # Project overview, setup, and phased progress tracker
+```
+
+## Technology Stack
+
+- **Frontend:** React, TypeScript, Tailwind CSS, Plotly.js, Axios, React Router, Vitest, React Testing Library
+- **Backend:** Python, Django, Django REST Framework, django-cors-headers, Pytest
+- **Database:** PostgreSQL (Django ORM; SQLite supported for local dev/testing)
+- **Data & AI/ML:** Pandas, NumPy, Scikit-learn, LLM API integration (planned in later phases)
+- **Deployment:** Docker, Render / AWS (planned in later phases)
+
+## Development Progress Checklist
+
+- [x] **Phase 1:** Project Foundation (Folder structure, React & Django setup, health-check API, env & docs)
+- [ ] **Phase 2:** Database Architecture & Authentication / RBAC
+- [ ] **Phase 3:** Data Ingestion, Automated ETL & Dataset Management
+- [ ] **Phase 4:** KPI Engine & Interactive BI Dashboard
+- [ ] **Phase 5:** AI/ML Analytics (Forecasting, Anomaly Detection, Trend & Root Cause)
+- [ ] **Phase 6:** AI Chat Assistant, Recommendations, Reports & Smart Alerts
+- [ ] **Phase 7:** Hardening, Comprehensive Testing & Deployment
+
+## Quick Start
+
+See [documentation/setup.md](documentation/setup.md) for full setup instructions and [documentation/architecture.md](documentation/architecture.md) for the technical architecture.
