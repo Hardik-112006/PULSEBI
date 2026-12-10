@@ -4,6 +4,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.views import (
     ChangePasswordView,
+    DataSourceViewSet,
+    DatasetViewSet,
     LoginView,
     LogoutView,
     ProfileView,
@@ -15,6 +17,8 @@ from core.views import (
 
 router = DefaultRouter()
 router.register(r'admin/users', UserManagementViewSet, basename='admin-users')
+router.register(r'data-sources', DataSourceViewSet, basename='data-sources')
+router.register(r'datasets', DatasetViewSet, basename='datasets')
 
 urlpatterns = [
     path('health/', health_check, name='health-check'),

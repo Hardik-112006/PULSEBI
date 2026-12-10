@@ -7,6 +7,12 @@ from .auth import (
     RoleSerializer,
     UserSerializer,
 )
+from .data import (
+    DataProcessingRunSerializer,
+    DatasetSerializer,
+    DatasetUploadSerializer,
+    DataSourceSerializer,
+)
 
 __all__ = [
     'RoleSerializer',
@@ -16,4 +22,8 @@ __all__ = [
     'ProfileUpdateSerializer',
     'ChangePasswordSerializer',
     'LogoutSerializer',
+    'DataSourceSerializer',
+    'DatasetSerializer',
+    'DatasetUploadSerializer',
+    'DataProcessingRunSerializer',
 ]

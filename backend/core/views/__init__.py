@@ -7,6 +7,7 @@ from .auth import (
     RoleListView,
     UserManagementViewSet,
 )
+from .data import DataSourceViewSet, DatasetViewSet
 from .health import health_check
 
 __all__ = [
@@ -18,4 +19,6 @@ __all__ = [
     'ChangePasswordView',
     'RoleListView',
     'UserManagementViewSet',
+    'DataSourceViewSet',
+    'DatasetViewSet',
 ]
