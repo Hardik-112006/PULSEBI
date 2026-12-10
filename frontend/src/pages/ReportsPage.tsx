@@ -294,7 +294,7 @@ export function ReportsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-                PulseBI Live Visual Report
+                PW Pulse BI — Visual Report
               </p>
               <h2 className="mt-1 text-xl font-bold">
                 {reportHeadingMap[form.report_type] || 'Business Intelligence Report'}

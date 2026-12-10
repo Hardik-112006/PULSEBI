@@ -239,13 +239,13 @@ export function Layout({ children }: { children: ReactNode }) {
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
           <Link to={homePath} className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white shadow-xs">
-              BI
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white">
+              PW
             </div>
             <div>
-              <p className="text-sm font-bold tracking-tight">PulseBI AI</p>
-              <p className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
-                {user?.role?.name || 'Platform User'}
+              <p className="text-sm font-bold tracking-tight">PW Pulse BI</p>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {user?.role?.name || 'Workspace'}
               </p>
             </div>
           </Link>

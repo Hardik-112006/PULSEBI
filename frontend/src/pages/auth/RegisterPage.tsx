@@ -38,7 +38,7 @@ export function RegisterPage() {
   return (
     <AuthSplitLayout
       heading="Create Account"
-      subheading="Join PulseBI to unlock automated ETL, KPI analytics, and AI forecasting."
+      subheading="Create your PW Pulse BI account to access analytics and reporting."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
