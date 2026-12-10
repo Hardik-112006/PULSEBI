@@ -5,7 +5,7 @@ import re
 import uuid
 
 from django.conf import settings
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 import pandas as pd
 from rest_framework import status, viewsets
@@ -202,7 +202,7 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
-    """Admin-only retrieval of system audit logs."""
+    """Admin-only retrieval and CSV/XLSX export of system audit logs."""
 
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated, IsAdminRole]
@@ -211,8 +211,68 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         qs = AuditLog.objects.select_related('user').all()
         action_param = self.request.query_params.get('action')
         entity_param = self.request.query_params.get('entity')
+        start_date = self.request.query_params.get('start_date')
+        end_date = self.request.query_params.get('end_date')
         if action_param:
             qs = qs.filter(action=action_param)
         if entity_param:
-            qs = qs.filter(entity=entity_param)
+            qs = qs.filter(entity__icontains=entity_param)
+        if start_date:
+            qs = qs.filter(timestamp__date__gte=start_date)
+        if end_date:
+            qs = qs.filter(timestamp__date__lte=end_date)
         return qs
+
+    @action(detail=False, methods=['get'], url_path='export')
+    def export(self, request):
+        """Export filtered audit logs as CSV or Excel (.xlsx)."""
+        fmt = request.query_params.get('export_format', 'csv').strip().lower()
+        if fmt not in ('csv', 'xlsx'):
+            return Response(
+                {'error': 'Unsupported export format. Use "csv" or "xlsx".', 'status_code': 400},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        qs = self.get_queryset()
+        rows = [
+            {
+                'id': log.id,
+                'timestamp': log.timestamp.isoformat(),
+                'user': log.user.username if log.user else 'system',
+                'action': log.action,
+                'module': log.entity,
+                'entity_id': log.entity_id,
+                'ip_address': log.ip_address or '',
+                'details': json.dumps(log.metadata or {}),
+            }
+            for log in qs
+        ]
+        date_stamp = timezone.now().strftime('%Y-%m-%d')
+        filename = f'audit_logs_{date_stamp}.{fmt}'
+
+        if fmt == 'csv':
+            response = HttpResponse(content_type='text/csv; charset=utf-8')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            writer = csv.DictWriter(
+                response,
+                fieldnames=['id', 'timestamp', 'user', 'action', 'module', 'entity_id', 'ip_address', 'details'],
+            )
+            writer.writeheader()
+            writer.writerows(rows)
+            return response
+
+        import io
+
+        buf = io.BytesIO()
+        df = pd.DataFrame(
+            rows,
+            columns=['id', 'timestamp', 'user', 'action', 'module', 'entity_id', 'ip_address', 'details'],
+        )
+        df.to_excel(buf, index=False, engine='openpyxl')
+        buf.seek(0)
+        response = HttpResponse(
+            buf.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response

@@ -33,6 +33,8 @@ vi.mock('./services/api', async (importOriginal) => {
     markAllAlertsRead: vi.fn(),
     downloadReportBlob: vi.fn(),
     fetchDatasetPredictions: vi.fn(),
+    fetchAuditLogs: vi.fn(),
+    exportAuditLogsBlob: vi.fn(),
   };
 });
 
@@ -166,6 +168,88 @@ describe('App Integration & Routing', () => {
       expect(screen.getByText('Admin Overview & System Monitoring')).toBeInTheDocument();
       expect(screen.getByText('User Management')).toBeInTheDocument();
       expect(screen.getByText('Role Management')).toBeInTheDocument();
+      expect(screen.queryByText('Data Source Management')).not.toBeInTheDocument();
+      expect(screen.queryByText('System Monitoring')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders Analyst sidebar with Data & Source Management', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/analyst');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce({
+      ...mockManagerUser,
+      username: 'analyst_user',
+      role: { id: 3, code: 'DATA_ANALYST', name: 'Data Analyst', description: '', permissions: {} },
+    });
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
+    vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Data Analyst Workspace')).toBeInTheDocument();
+      expect(screen.getByText('Data & Source Management')).toBeInTheDocument();
+    });
+  });
+
+  it('exports Audit Logs as PNG, CSV, and XLSX for Admin', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/admin/audit-logs');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce({
+      ...mockManagerUser,
+      username: 'admin_user',
+      role: { id: 1, code: 'ADMIN', name: 'Admin', description: '', permissions: {} },
+    });
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
+    vi.mocked(api.fetchAuditLogs).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 1,
+          user: 1,
+          username: 'admin_user',
+          action: 'UPLOAD',
+          entity: 'Dataset',
+          entity_id: '5',
+          metadata: { name: 'Sales' },
+          ip_address: '127.0.0.1',
+          timestamp: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(api.exportAuditLogsBlob).mockResolvedValue({
+      blob: new Blob(['id,action\n1,UPLOAD'], { type: 'text/csv' }),
+      filename: 'audit_logs_2026-12-10.csv',
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Audit Activity Report (1 records)')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export PNG' }));
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Audit logs image exported as "audit_logs_');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Audit logs exported as "audit_logs_2026-12-10.csv"');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export XLSX' }));
+    await waitFor(() => {
+      expect(api.exportAuditLogsBlob).toHaveBeenCalledWith(
+        expect.objectContaining({ export_format: 'xlsx' })
+      );
     });
   });
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Activity,
   BarChart3,
   Bell,
   Bot,
@@ -17,7 +16,6 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
-  Upload,
   Users,
   X,
 } from 'lucide-react';
@@ -42,15 +40,13 @@ const ROLE_NAV_MAP: Record<RoleCode, NavItem[]> = {
     { to: '/admin', label: 'Admin Overview', icon: LayoutDashboard },
     { to: '/admin/users', label: 'User Management', icon: Users },
     { to: '/admin/roles', label: 'Role Management', icon: ShieldCheck },
-    { to: '/data-management', label: 'Data Source Management', icon: Database },
-    { to: '/admin/monitoring', label: 'System Monitoring', icon: Activity },
     { to: '/admin/audit-logs', label: 'Audit Logs', icon: History },
     { to: '/reports', label: 'System Reports', icon: FileText },
     { to: '/settings', label: 'Settings', icon: Settings },
   ],
   DATA_ANALYST: [
     { to: '/analyst', label: 'Analyst Overview', icon: LayoutDashboard },
-    { to: '/data-management', label: 'Data Upload & ETL', icon: Upload },
+    { to: '/data-management', label: 'Data & Source Management', icon: Database },
     { to: '/analytics', label: 'Business Analytics', icon: BarChart3 },
     { to: '/forecasting', label: 'ML Model Evaluation', icon: TrendingUp },
     { to: '/ai-insights', label: 'AI Insights & Quality', icon: Sparkles },

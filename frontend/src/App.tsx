@@ -79,16 +79,6 @@ export function App() {
               }
             />
             <Route
-              path="/admin/monitoring"
-              element={
-                <ProtectedRoute allowedRoles={['ADMIN']}>
-                  <Layout>
-                    <AdminOverviewPage />
-                  </Layout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
               path="/admin/audit-logs"
               element={
                 <ProtectedRoute allowedRoles={['ADMIN']}>
@@ -121,7 +111,7 @@ export function App() {
             <Route
               path="/data-management"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'DATA_ANALYST']}>
+                <ProtectedRoute allowedRoles={['DATA_ANALYST']}>
                   <Layout>
                     <DataManagementPage />
                   </Layout>

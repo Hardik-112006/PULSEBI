@@ -302,13 +302,45 @@ export async function fetchAdminMonitoring() {
   return data;
 }
 
-export async function fetchAuditLogs(params?: { action?: string; entity?: string }) {
+export async function fetchAuditLogs(params?: {
+  action?: string;
+  entity?: string;
+  start_date?: string;
+  end_date?: string;
+}) {
   const q = new URLSearchParams();
   if (params?.action) q.set('action', params.action);
   if (params?.entity) q.set('entity', params.entity);
+  if (params?.start_date) q.set('start_date', params.start_date);
+  if (params?.end_date) q.set('end_date', params.end_date);
   const query = q.toString() ? `?${q.toString()}` : '';
   const { data } = await apiClient.get<PaginatedResponse<AuditLogItem>>(`/audit-logs/${query}`);
   return data;
+}
+
+export async function exportAuditLogsBlob(params: {
+  export_format: 'csv' | 'xlsx';
+  action?: string;
+  entity?: string;
+  start_date?: string;
+  end_date?: string;
+}) {
+  const q = new URLSearchParams();
+  q.set('export_format', params.export_format);
+  if (params.action) q.set('action', params.action);
+  if (params.entity) q.set('entity', params.entity);
+  if (params.start_date) q.set('start_date', params.start_date);
+  if (params.end_date) q.set('end_date', params.end_date);
+  const response = await apiClient.get<Blob>(`/audit-logs/export/?${q.toString()}`, {
+    responseType: 'blob',
+  });
+  const disposition = response.headers['content-disposition'] as string | undefined;
+  let filename: string | null = null;
+  if (disposition) {
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    if (match?.[1]) filename = match[1];
+  }
+  return { blob: response.data, filename };
 }
 
 export async function fetchDatasetTrends(datasetId: number) {

@@ -2,7 +2,7 @@ from django.urls import reverse
 import pytest
 from rest_framework.test import APIClient
 
-from core.models import Alert, Dataset, Role, User
+from core.models import Alert, AuditLog, Dataset, Role, User
 
 
 @pytest.mark.django_db
@@ -118,7 +118,27 @@ def test_alerts_unread_dropdown_isolation_and_history(settings, tmp_path):
     assert client.get(reverse('alerts-unread')).data['unread_count'] == 0
     assert client.get(reverse('alerts-list')).data['count'] == 2
 
-    # AuditLog still Admin-only
+    # AuditLog still Admin-only, including CSV/XLSX export with filters
     assert client.get(reverse('audit-logs-list')).status_code == 403
+    assert client.get(reverse('audit-logs-export') + '?export_format=csv').status_code == 403
+
     client.force_authenticate(user=admin)
     assert client.get(reverse('audit-logs-list')).status_code == 200
+
+    AuditLog.objects.create(
+        user=admin,
+        action=AuditLog.ACTION_UPLOAD,
+        entity='Dataset',
+        entity_id='10',
+        metadata={'name': 'Sales'},
+    )
+    csv_export = client.get(
+        reverse('audit-logs-export') + '?export_format=csv&action=UPLOAD&entity=Dataset'
+    )
+    assert csv_export.status_code == 200
+    assert 'attachment; filename="audit_logs_' in csv_export.headers['Content-Disposition']
+    assert b'Dataset' in csv_export.content
+
+    xlsx_export = client.get(reverse('audit-logs-export') + '?export_format=xlsx')
+    assert xlsx_export.status_code == 200
+    assert '.xlsx"' in xlsx_export.headers['Content-Disposition']
