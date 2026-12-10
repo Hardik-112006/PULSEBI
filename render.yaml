@@ -1,0 +1,49 @@
+databases:
+  - name: ai-bi-postgres
+    plan: free
+
+services:
+  - type: web
+    name: ai-bi-backend
+    runtime: python
+    buildCommand: |
+      pip install -r backend/requirements.txt
+      python backend/manage.py collectstatic --noinput
+      python backend/manage.py migrate --noinput
+    startCommand: PYTHONPATH=. gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DB_ENGINE
+        value: postgresql
+      - key: DB_NAME
+        fromDatabase:
+          name: ai-bi-postgres
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: ai-bi-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ai-bi-postgres
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: ai-bi-postgres
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ai-bi-postgres
+          property: port
+
+  - type: web
+    name: ai-bi-frontend
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://ai-bi-backend.onrender.com/api

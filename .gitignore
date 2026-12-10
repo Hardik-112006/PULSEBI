@@ -35,6 +35,7 @@ datasets/raw/*
 datasets/processed/*
 !datasets/processed/.gitkeep
 backend/media/
+backend/staticfiles/
 
 # IDE & OS
 .vscode/
