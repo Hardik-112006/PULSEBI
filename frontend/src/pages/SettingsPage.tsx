@@ -18,8 +18,23 @@ export function SettingsPage() {
     new_password: '',
     new_password_confirm: '',
   });
+  const [updatingPassword, setUpdatingPassword] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const extractApiError = (err: unknown, fallback: string): string => {
+    const axiosErr = err as {
+      response?: { data?: { error?: string; details?: Record<string, unknown> | string } };
+    };
+    const details = axiosErr?.response?.data?.details;
+    if (details && typeof details === 'object') {
+      const firstVal = Object.values(details)[0];
+      if (Array.isArray(firstVal) && firstVal.length > 0) return String(firstVal[0]);
+      if (typeof firstVal === 'string') return firstVal;
+    }
+    if (typeof details === 'string' && details.trim()) return details;
+    return axiosErr?.response?.data?.error || fallback;
+  };
 
   const handleProfileSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -38,12 +53,31 @@ export function SettingsPage() {
     e.preventDefault();
     setMessage(null);
     setError(null);
+
+    if (pwForm.new_password.length < 8) {
+      setError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (pwForm.new_password === pwForm.current_password) {
+      setError('New password must be different from your current password.');
+      return;
+    }
+    if (pwForm.new_password !== pwForm.new_password_confirm) {
+      setError('New password and confirmation do not match.');
+      return;
+    }
+
+    setUpdatingPassword(true);
     try {
-      await changePasswordApi(pwForm);
+      const res = await changePasswordApi(pwForm);
       setPwForm({ current_password: '', new_password: '', new_password_confirm: '' });
-      setMessage('Password updated successfully.');
-    } catch {
-      setError('Password update failed. Check current password and requirements.');
+      setMessage(res.detail || 'Password updated successfully.');
+    } catch (err) {
+      setError(
+        extractApiError(err, 'Password update failed. Check current password and requirements.')
+      );
+    } finally {
+      setUpdatingPassword(false);
     }
   };
 
@@ -57,12 +91,18 @@ export function SettingsPage() {
       </div>
 
       {message && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
           {message}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+        >
           {error}
         </div>
       )}
@@ -164,9 +204,10 @@ export function SettingsPage() {
         </div>
         <button
           type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-indigo-600"
+          disabled={updatingPassword}
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-indigo-600"
         >
-          Update Password
+          {updatingPassword ? 'Updating...' : 'Update Password'}
         </button>
       </form>
     </div>

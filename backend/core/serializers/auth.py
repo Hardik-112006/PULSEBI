@@ -121,7 +121,13 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError({'password_confirm': 'Passwords do not match.'})
-        validate_password(attrs['password'])
+        temp_user = User(
+            username=attrs.get('username', ''),
+            email=attrs.get('email', ''),
+            first_name=attrs.get('first_name', ''),
+            last_name=attrs.get('last_name', ''),
+        )
+        validate_password(attrs['password'], user=temp_user)
         return attrs
 
     def create(self, validated_data):
@@ -172,6 +178,10 @@ class ChangePasswordSerializer(serializers.Serializer):
         user = self.context['request'].user
         if not user.check_password(attrs['current_password']):
             raise serializers.ValidationError({'current_password': 'Current password is incorrect.'})
+        if attrs['new_password'] == attrs['current_password']:
+            raise serializers.ValidationError(
+                {'new_password': 'New password must be different from your current password.'}
+            )
         if attrs['new_password'] != attrs['new_password_confirm']:
             raise serializers.ValidationError({'new_password_confirm': 'New passwords do not match.'})
         validate_password(attrs['new_password'], user=user)

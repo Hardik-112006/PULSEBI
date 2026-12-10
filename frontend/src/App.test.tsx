@@ -35,6 +35,7 @@ vi.mock('./services/api', async (importOriginal) => {
     fetchDatasetPredictions: vi.fn(),
     fetchAuditLogs: vi.fn(),
     exportAuditLogsBlob: vi.fn(),
+    changePasswordApi: vi.fn(),
   };
 });
 
@@ -489,5 +490,38 @@ describe('App Integration & Routing', () => {
 
     fireEvent.change(reportTypeSelect, { target: { value: 'FORECAST_REPORT' } });
     expect(screen.getByText('Sales & Revenue Forecast Report')).toBeInTheDocument();
+  });
+
+  it('validates and updates password in Settings and clears fields on success', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/settings');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
+    vi.mocked(api.changePasswordApi).mockResolvedValueOnce({
+      detail: 'Password updated successfully.',
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Security — Change Password')).toBeInTheDocument();
+    });
+
+    const currInput = screen.getByPlaceholderText('Current password') as HTMLInputElement;
+    const newInput = screen.getByPlaceholderText('New password') as HTMLInputElement;
+    const confInput = screen.getByPlaceholderText('Confirm new password') as HTMLInputElement;
+
+    fireEvent.change(currInput, { target: { value: 'OldPass!123' } });
+    fireEvent.change(newInput, { target: { value: 'NewPass!456' } });
+    fireEvent.change(confInput, { target: { value: 'NewPass!456' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Password updated successfully.');
+    });
+    expect(currInput.value).toBe('');
+    expect(newInput.value).toBe('');
+    expect(confInput.value).toBe('');
   });
 });
