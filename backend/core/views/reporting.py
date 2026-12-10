@@ -1,11 +1,13 @@
 import csv
 import json
 from pathlib import Path
+import re
 import uuid
 
 from django.conf import settings
 from django.http import FileResponse
 from django.utils import timezone
+import pandas as pd
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -65,8 +67,16 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
         reports_dir.mkdir(parents=True, exist_ok=True)
 
         file_format = serializer.validated_data['file_format']
-        ext = 'csv' if file_format == Report.FORMAT_CSV else 'json'
-        output_path = reports_dir / f'report_{uuid.uuid4().hex[:12]}.{ext}'
+        ext_map = {
+            Report.FORMAT_CSV: 'csv',
+            Report.FORMAT_EXCEL: 'xlsx',
+            Report.FORMAT_JSON: 'json',
+        }
+        ext = ext_map.get(file_format, 'json')
+        safe_title = re.sub(r'[^A-Za-z0-9_-]+', '_', serializer.validated_data['title'].strip()).strip('_').lower() or 'report'
+        date_stamp = timezone.now().strftime('%Y-%m-%d')
+        filename = f'{safe_title}_{date_stamp}.{ext}'
+        output_path = reports_dir / f'{uuid.uuid4().hex[:8]}_{filename}'
 
         if file_format == Report.FORMAT_CSV:
             with open(output_path, 'w', newline='', encoding='utf-8') as f:
@@ -74,6 +84,9 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
                 writer.writerow(['metric', 'value'])
                 for key, val in kpi_payload['kpis'].items():
                     writer.writerow([key, val])
+        elif file_format == Report.FORMAT_EXCEL:
+            rows = [{'metric': key, 'value': val} for key, val in kpi_payload['kpis'].items()]
+            pd.DataFrame(rows).to_excel(output_path, index=False, engine='openpyxl')
         else:
             with open(output_path, 'w', encoding='utf-8') as f:
                 json.dump(kpi_payload, f, indent=2)
@@ -104,10 +117,32 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
         file_path = Path(report.file_path)
         if not file_path.exists():
             return Response(
-                {'error': 'Generated report file not found.', 'status_code': 404},
+                {'error': 'Generated report file not found on disk.', 'status_code': 404},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        return FileResponse(open(file_path, 'rb'), as_attachment=True, filename=file_path.name)
+
+        content_types = {
+            Report.FORMAT_CSV: 'text/csv; charset=utf-8',
+            Report.FORMAT_EXCEL: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            Report.FORMAT_JSON: 'application/json',
+        }
+        ext_map = {
+            Report.FORMAT_CSV: 'csv',
+            Report.FORMAT_EXCEL: 'xlsx',
+            Report.FORMAT_JSON: 'json',
+        }
+        ext = ext_map.get(report.file_format, file_path.suffix.lstrip('.') or 'bin')
+        safe_title = re.sub(r'[^A-Za-z0-9_-]+', '_', report.title.strip()).strip('_').lower() or 'report'
+        download_name = f'{safe_title}_{report.created_at.strftime("%Y-%m-%d")}.{ext}'
+
+        response = FileResponse(
+            open(file_path, 'rb'),
+            as_attachment=True,
+            filename=download_name,
+            content_type=content_types.get(report.file_format, 'application/octet-stream'),
+        )
+        response['Content-Disposition'] = f'attachment; filename="{download_name}"'
+        return response
 
 
 class AlertViewSet(viewsets.ReadOnlyModelViewSet):
@@ -118,10 +153,30 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        qs = Alert.objects.select_related('recipient', 'dataset')
-        if get_user_role_code(user) == Role.ADMIN:
-            return qs
-        return qs.filter(recipient=user)
+        qs = Alert.objects.select_related('recipient', 'dataset').filter(recipient=user)
+        is_read_param = self.request.query_params.get('is_read')
+        if is_read_param is not None:
+            lowered = is_read_param.strip().lower()
+            if lowered in ('true', '1'):
+                qs = qs.filter(is_read=True)
+            elif lowered in ('false', '0'):
+                qs = qs.filter(is_read=False)
+        return qs
+
+    @action(detail=False, methods=['get'], url_path='unread')
+    def unread(self, request):
+        """Return only unread alerts for the authenticated user."""
+        qs = Alert.objects.select_related('recipient', 'dataset').filter(
+            recipient=request.user,
+            is_read=False,
+        )
+        return Response(
+            {
+                'unread_count': qs.count(),
+                'results': AlertSerializer(qs[:20], many=True).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     @action(detail=True, methods=['post'], url_path='mark-read')
     def mark_read(self, request, pk=None):
@@ -134,10 +189,9 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='mark-all-read')
     def mark_all_read(self, request):
-        updated = (
-            self.get_queryset()
-            .filter(recipient=request.user, is_read=False)
-            .update(is_read=True, read_at=timezone.now())
+        updated = Alert.objects.filter(recipient=request.user, is_read=False).update(
+            is_read=True,
+            read_at=timezone.now(),
         )
         return Response({'marked_read': updated}, status=status.HTTP_200_OK)
 

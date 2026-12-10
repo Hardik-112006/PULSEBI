@@ -182,10 +182,11 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:5173,http://127.0.0.1:5173',
+        'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174',
     ).split(',')
     if origin.strip()
 ]
+CORS_EXPOSE_HEADERS = ['Content-Disposition']
 
 DATASETS_RAW_DIR = PROJECT_ROOT / 'datasets' / 'raw'
 DATASETS_PROCESSED_DIR = PROJECT_ROOT / 'datasets' / 'processed'

@@ -24,6 +24,10 @@ vi.mock('./services/api', async (importOriginal) => {
     fetchAlerts: vi.fn(),
     sendAssistantChat: vi.fn(),
     fetchAdminMonitoring: vi.fn(),
+    fetchUnreadAlerts: vi.fn(),
+    markAlertRead: vi.fn(),
+    markAllAlertsRead: vi.fn(),
+    downloadReportBlob: vi.fn(),
   };
 });
 
@@ -60,7 +64,7 @@ describe('App Integration & Routing', () => {
   it('renders authenticated Dashboard with live KPI values and theme toggle', async () => {
     localStorage.setItem('access_token', 'fake-token');
     vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
-    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(1);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 1, results: [] });
     vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
       count: 1,
       next: null,
@@ -142,7 +146,7 @@ describe('App Integration & Routing', () => {
       username: 'admin_user',
       role: { id: 1, code: 'ADMIN', name: 'Admin', description: '', permissions: {} },
     });
-    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(0);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
     vi.mocked(api.fetchAdminMonitoring).mockResolvedValueOnce({
       users: { total: 3, active: 3 },
       data_sources: { total: 1, active: 1 },
@@ -164,7 +168,7 @@ describe('App Integration & Routing', () => {
     localStorage.setItem('access_token', 'fake-token');
     window.history.pushState({}, '', '/ai-assistant');
     vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
-    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(0);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
     vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
       count: 0,
       next: null,
@@ -188,5 +192,119 @@ describe('App Integration & Routing', () => {
     await waitFor(() => {
       expect(screen.getByText('Top product is Laptop Pro ($3,500.00).')).toBeInTheDocument();
     });
+  });
+
+  it('removes clicked notification from bell dropdown and restores on error', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({
+      unread_count: 2,
+      results: [
+        {
+          id: 11,
+          recipient: 2,
+          dataset: 10,
+          alert_type: 'ANOMALY',
+          severity: 'HIGH',
+          message: 'Revenue spike detected',
+          is_read: false,
+          created_at: '2026-12-10T10:00:00Z',
+          read_at: null,
+        },
+        {
+          id: 12,
+          recipient: 2,
+          dataset: 10,
+          alert_type: 'KPI_THRESHOLD',
+          severity: 'WARNING',
+          message: 'Low inventory alert',
+          is_read: false,
+          created_at: '2026-12-10T10:05:00Z',
+          read_at: null,
+        },
+      ],
+    });
+    vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    vi.mocked(api.markAlertRead).mockResolvedValueOnce({
+      id: 11,
+      recipient: 2,
+      dataset: 10,
+      alert_type: 'ANOMALY',
+      severity: 'HIGH',
+      message: 'Revenue spike detected',
+      is_read: true,
+      created_at: '2026-12-10T10:00:00Z',
+      read_at: '2026-12-10T10:10:00Z',
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('bell-unread-badge')).toHaveTextContent('2');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(screen.getByText('Revenue spike detected')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Revenue spike detected'));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Revenue spike detected')).not.toBeInTheDocument();
+      expect(screen.getByTestId('bell-unread-badge')).toHaveTextContent('1');
+    });
+  });
+
+  it('shows error and never shows success when Admin report download fails', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/reports');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce({
+      ...mockManagerUser,
+      username: 'admin_user',
+      role: { id: 1, code: 'ADMIN', name: 'Admin', description: '', permissions: {} },
+    });
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
+    vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    vi.mocked(api.fetchReports).mockResolvedValueOnce({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 99,
+          owner: 1,
+          owner_username: 'admin_user',
+          dataset: 10,
+          title: 'Missing Export',
+          report_type: 'KPI_REPORT',
+          file_path: 'missing.csv',
+          file_format: 'CSV',
+          created_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(api.downloadReportBlob).mockRejectedValueOnce(new Error('404'));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Missing Export')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to download "Missing Export"');
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

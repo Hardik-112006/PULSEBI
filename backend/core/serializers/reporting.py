@@ -30,8 +30,8 @@ class ReportGenerateSerializer(serializers.Serializer):
         default=Report.TYPE_KPI,
     )
     file_format = serializers.ChoiceField(
-        choices=[Report.FORMAT_JSON, Report.FORMAT_CSV],
-        default=Report.FORMAT_JSON,
+        choices=[Report.FORMAT_JSON, Report.FORMAT_CSV, Report.FORMAT_EXCEL],
+        default=Report.FORMAT_CSV,
     )
 
 

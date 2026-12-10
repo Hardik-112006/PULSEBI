@@ -357,17 +357,25 @@ export async function generateReport(payload: {
   dataset: number;
   title: string;
   report_type: string;
-  file_format: 'JSON' | 'CSV';
+  file_format: 'JSON' | 'CSV' | 'EXCEL';
 }) {
   const { data } = await apiClient.post<ReportItem>('/reports/generate/', payload);
   return data;
 }
 
 export async function downloadReportBlob(id: number) {
-  const { data } = await apiClient.get<Blob>(`/reports/${id}/download/`, {
+  const response = await apiClient.get<Blob>(`/reports/${id}/download/`, {
     responseType: 'blob',
   });
-  return data;
+  const disposition = response.headers['content-disposition'] as string | undefined;
+  let filename: string | null = null;
+  if (disposition) {
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    if (match?.[1]) {
+      filename = match[1];
+    }
+  }
+  return { blob: response.data, filename };
 }
 
 export async function fetchAlerts(page = 1) {
@@ -378,6 +386,13 @@ export async function fetchAlerts(page = 1) {
 export async function fetchUnreadAlertCount() {
   const { data } = await apiClient.get<{ unread_count: number }>('/alerts/unread-count/');
   return data.unread_count;
+}
+
+export async function fetchUnreadAlerts() {
+  const { data } = await apiClient.get<{ unread_count: number; results: AlertItem[] }>(
+    '/alerts/unread/'
+  );
+  return data;
 }
 
 export async function markAlertRead(id: number) {
