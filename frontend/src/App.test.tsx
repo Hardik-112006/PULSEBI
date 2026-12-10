@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import * as api from './services/api';
@@ -20,10 +20,27 @@ vi.mock('./services/api', async (importOriginal) => {
     fetchDatasets: vi.fn(),
     fetchDatasetKPIs: vi.fn(),
     fetchDatasetTrends: vi.fn(),
+    fetchReports: vi.fn(),
+    fetchAlerts: vi.fn(),
+    sendAssistantChat: vi.fn(),
   };
 });
 
-describe('App', () => {
+const mockManagerUser = {
+  id: 2,
+  username: 'manager_user',
+  email: 'manager@aibi.local',
+  first_name: 'Maya',
+  last_name: 'Nager',
+  job_title: 'Manager',
+  department: 'Ops',
+  role: { id: 2, code: 'BUSINESS_MANAGER' as const, name: 'Business Manager', description: '', permissions: {} },
+  is_active: true,
+  last_activity_at: null,
+  created_at: '2026-12-10T00:00:00Z',
+};
+
+describe('App Integration & Routing', () => {
   beforeEach(() => {
     localStorage.clear();
     window.history.pushState({}, '', '/');
@@ -39,24 +56,10 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
   });
 
-  it('renders authenticated Dashboard with live KPI values from API', async () => {
+  it('renders authenticated Dashboard with live KPI values and theme toggle', async () => {
     localStorage.setItem('access_token', 'fake-token');
-
-    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce({
-      id: 1,
-      username: 'analyst_user',
-      email: 'analyst@aibi.local',
-      first_name: 'Ana',
-      last_name: 'Lyst',
-      job_title: 'Analyst',
-      department: 'BI',
-      role: { id: 1, code: 'DATA_ANALYST', name: 'Data Analyst', description: '', permissions: {} },
-      is_active: true,
-      last_activity_at: null,
-      created_at: '2026-12-10T00:00:00Z',
-    });
-
-    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(2);
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(1);
     vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
       count: 1,
       next: null,
@@ -66,8 +69,8 @@ describe('App', () => {
           id: 10,
           name: 'Q1 Sales',
           data_source: null,
-          owner: 1,
-          owner_username: 'analyst_user',
+          owner: 2,
+          owner_username: 'manager_user',
           raw_file_path: 'datasets/raw/q1.csv',
           processed_file_path: '',
           file_format: 'CSV',
@@ -111,9 +114,53 @@ describe('App', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Executive BI Dashboard')).toBeInTheDocument();
-    });
-    await waitFor(() => {
       expect(screen.getByText('$4,750.00')).toBeInTheDocument();
+    });
+
+    const themeBtn = screen.getByRole('button', { name: 'Toggle theme' });
+    fireEvent.click(themeBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('blocks Business Manager from Data Management route', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/data-management');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Access Restricted')).toBeInTheDocument();
+    });
+  });
+
+  it('sends a question in AI Assistant and renders grounded answer', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/ai-assistant');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+    vi.mocked(api.fetchUnreadAlertCount).mockResolvedValueOnce(0);
+    vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    vi.mocked(api.sendAssistantChat).mockResolvedValueOnce({
+      answer: 'Top product is Laptop Pro ($3,500.00).',
+      provider: 'grounded_analytics_engine',
+      grounded: true,
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('AI Business Assistant')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('What are the top-selling products?'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Top product is Laptop Pro ($3,500.00).')).toBeInTheDocument();
     });
   });
 });
