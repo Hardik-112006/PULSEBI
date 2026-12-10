@@ -36,6 +36,11 @@ vi.mock('./services/api', async (importOriginal) => {
     fetchAuditLogs: vi.fn(),
     exportAuditLogsBlob: vi.fn(),
     changePasswordApi: vi.fn(),
+    fetchDatasetAnomalies: vi.fn(),
+    fetchRecommendations: vi.fn(),
+    runDatasetAnomalies: vi.fn(),
+    runDatasetRootCause: vi.fn(),
+    runDatasetRecommendations: vi.fn(),
   };
 });
 
@@ -546,5 +551,89 @@ describe('App Integration & Routing', () => {
     await waitFor(() => {
       expect(screen.getByText('Welcome Back')).toBeInTheDocument();
     });
+  });
+
+  it('updates AI analysis in-place without duplicating recommendation entries', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/ai-insights');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
+    vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 10,
+          name: 'NovaMart Sales',
+          data_source: null,
+          owner: 2,
+          owner_username: 'manager_user',
+          raw_file_path: 'datasets/raw/nm.csv',
+          processed_file_path: '',
+          file_format: 'CSV',
+          file_size_bytes: 1024,
+          row_count: 23,
+          column_count: 10,
+          schema_metadata: {},
+          processing_status: 'COMPLETED',
+          uploaded_at: '2026-12-10T00:00:00Z',
+          updated_at: '2026-12-10T00:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(api.fetchDatasetTrends).mockResolvedValue({
+      dataset_id: 10,
+      trend_direction: 'increasing',
+      growth_rate_pct: 15,
+      periods: [],
+    });
+    vi.mocked(api.fetchDatasetAnomalies).mockResolvedValue({
+      dataset_id: 10,
+      count: 1,
+      results: [],
+    });
+    vi.mocked(api.fetchDatasetPredictions).mockResolvedValue({
+      dataset_id: 10,
+      is_prediction: true,
+      count: 0,
+      predictions: [],
+    });
+    vi.mocked(api.fetchRecommendations).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 50,
+          analysis: 7,
+          analysis_type: 'TREND_ANALYSIS',
+          dataset_id: 10,
+          title: 'Protect inventory on NovaBook Pro 15',
+          recommendation_text: 'Updated evidence and action.',
+          priority: 'MEDIUM',
+          status: 'NEW',
+          created_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(api.runDatasetAnomalies).mockResolvedValueOnce({} as never);
+    vi.mocked(api.runDatasetRootCause).mockResolvedValueOnce({} as never);
+    vi.mocked(api.runDatasetRecommendations).mockResolvedValueOnce([]);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Protect inventory on NovaBook Pro 15')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run AI Analysis' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'AI analysis completed and updated with the latest dataset results.'
+      );
+    });
+    expect(screen.getAllByText('Protect inventory on NovaBook Pro 15')).toHaveLength(1);
   });
 });

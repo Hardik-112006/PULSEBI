@@ -130,12 +130,18 @@ class AIAnalytics(models.Model):
         help_text='Evaluation metrics (MAE, RMSE, R2, Accuracy, Precision, Recall, F1).',
     )
     results = models.JSONField(default=dict, blank=True)
-    executed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    executed_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
         db_table = 'ai_analytics'
         verbose_name_plural = 'AI analytics'
         ordering = ['-executed_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['dataset', 'analysis_type'],
+                name='uq_ai_dataset_analysis_type',
+            ),
+        ]
         indexes = [
             models.Index(fields=['dataset', 'analysis_type'], name='idx_ai_dataset_type'),
         ]
@@ -198,6 +204,12 @@ class AIRecommendation(models.Model):
     class Meta:
         db_table = 'ai_recommendations'
         ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['analysis', 'title'],
+                name='uq_rec_analysis_title',
+            ),
+        ]
         indexes = [
             models.Index(fields=['priority', 'status'], name='idx_rec_priority_status'),
         ]

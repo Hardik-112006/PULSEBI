@@ -252,10 +252,14 @@ class AIRecommendationViewSet(viewsets.ModelViewSet):
         user = self.request.user
         role_code = get_user_role_code(user)
         qs = AIRecommendation.objects.select_related('analysis', 'analysis__dataset')
+        dataset_id = self.request.query_params.get('dataset_id')
+        if dataset_id:
+            qs = qs.filter(analysis__dataset_id=dataset_id)
         if role_code == Role.ADMIN:
             return qs
         if role_code == Role.BUSINESS_MANAGER:
-            return qs.filter(analysis__dataset__processing_status=Dataset.STATUS_COMPLETED) | qs.filter(
-                analysis__dataset__owner=user
-            )
+            return (
+                qs.filter(analysis__dataset__processing_status=Dataset.STATUS_COMPLETED)
+                | qs.filter(analysis__dataset__owner=user)
+            ).distinct()
         return qs.filter(analysis__dataset__owner=user)

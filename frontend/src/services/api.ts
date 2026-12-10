@@ -365,9 +365,10 @@ export async function fetchDatasetPredictions(datasetId: number) {
   return data;
 }
 
-export async function fetchRecommendations(page = 1) {
+export async function fetchRecommendations(page = 1, datasetId?: number) {
+  const dsParam = datasetId ? `&dataset_id=${datasetId}` : '';
   const { data } = await apiClient.get<PaginatedResponse<AIRecommendation>>(
-    `/recommendations/?page=${page}`
+    `/recommendations/?page=${page}${dsParam}`
   );
   return data;
 }

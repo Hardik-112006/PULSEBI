@@ -1,5 +1,8 @@
 from typing import Any
 
+from django.db import transaction
+from django.utils import timezone
+
 from core.audit import log_audit_event
 from core.models import AIAnalytics, AIRecommendation, Alert, AuditLog, Dataset, Role, User
 from core.services.analytics_service import compute_dataset_kpis, load_dataset_dataframe
@@ -13,6 +16,7 @@ from ml_engine.models import (
 )
 
 
+@transaction.atomic
 def execute_forecast_for_dataset(
     dataset: Dataset,
     user,
@@ -28,14 +32,17 @@ def execute_forecast_for_dataset(
         if target_metric == 'sales'
         else AIAnalytics.TYPE_REVENUE_FORECAST
     )
-    record = AIAnalytics.objects.create(
+    record, _ = AIAnalytics.objects.update_or_create(
         dataset=dataset,
-        triggered_by=user,
         analysis_type=analysis_type,
-        model_name=result['selected_model'],
-        model_version='1.0.0',
-        metrics=result['metrics'],
-        results=result,
+        defaults={
+            'triggered_by': user,
+            'model_name': result['selected_model'],
+            'model_version': '1.0.0',
+            'metrics': result['metrics'],
+            'results': result,
+            'executed_at': timezone.now(),
+        },
     )
     log_audit_event(
         user,
@@ -47,18 +54,22 @@ def execute_forecast_for_dataset(
     return record
 
 
+@transaction.atomic
 def execute_anomaly_detection_for_dataset(dataset: Dataset, user) -> AIAnalytics:
     df = load_dataset_dataframe(dataset)
     result = detect_anomalies(df)
 
-    record = AIAnalytics.objects.create(
+    record, _ = AIAnalytics.objects.update_or_create(
         dataset=dataset,
-        triggered_by=user,
         analysis_type=AIAnalytics.TYPE_ANOMALY_DETECTION,
-        model_name=result['model_name'],
-        model_version='1.0.0',
-        metrics={'anomaly_count': result['anomaly_count']},
-        results=result,
+        defaults={
+            'triggered_by': user,
+            'model_name': result['model_name'],
+            'model_version': '1.0.0',
+            'metrics': {'anomaly_count': result['anomaly_count']},
+            'results': result,
+            'executed_at': timezone.now(),
+        },
     )
 
     for anomaly in result['anomalies']:
@@ -68,13 +79,21 @@ def execute_anomaly_detection_for_dataset(dataset: Dataset, user) -> AIAnalytics
             for mgr in managers:
                 recipients.add(mgr)
             for recipient in recipients:
-                Alert.objects.create(
+                already_unread = Alert.objects.filter(
                     recipient=recipient,
                     dataset=dataset,
                     alert_type=Alert.TYPE_ANOMALY,
-                    severity=anomaly['severity'],
                     message=anomaly['explanation'],
-                )
+                    is_read=False,
+                ).exists()
+                if not already_unread:
+                    Alert.objects.create(
+                        recipient=recipient,
+                        dataset=dataset,
+                        alert_type=Alert.TYPE_ANOMALY,
+                        severity=anomaly['severity'],
+                        message=anomaly['explanation'],
+                    )
 
     log_audit_event(
         user,
@@ -86,18 +105,22 @@ def execute_anomaly_detection_for_dataset(dataset: Dataset, user) -> AIAnalytics
     return record
 
 
+@transaction.atomic
 def execute_root_cause_for_dataset(dataset: Dataset, user) -> AIAnalytics:
     df = load_dataset_dataframe(dataset)
     result = analyze_root_cause(df)
 
-    record = AIAnalytics.objects.create(
+    record, _ = AIAnalytics.objects.update_or_create(
         dataset=dataset,
-        triggered_by=user,
         analysis_type=AIAnalytics.TYPE_ROOT_CAUSE,
-        model_name='PeriodSegmentAttribution',
-        model_version='1.0.0',
-        metrics={},
-        results=result,
+        defaults={
+            'triggered_by': user,
+            'model_name': 'PeriodSegmentAttribution',
+            'model_version': '1.0.0',
+            'metrics': {},
+            'results': result,
+            'executed_at': timezone.now(),
+        },
     )
     log_audit_event(
         user,
@@ -109,6 +132,7 @@ def execute_root_cause_for_dataset(dataset: Dataset, user) -> AIAnalytics:
     return record
 
 
+@transaction.atomic
 def execute_recommendations_for_dataset(dataset: Dataset, user) -> list[AIRecommendation]:
     df = load_dataset_dataframe(dataset)
     kpis = compute_dataset_kpis(dataset)
@@ -123,17 +147,21 @@ def execute_recommendations_for_dataset(dataset: Dataset, user) -> list[AIRecomm
         root_cause=root_cause,
     )
 
-    trend_run = AIAnalytics.objects.create(
+    trend_run, _ = AIAnalytics.objects.update_or_create(
         dataset=dataset,
-        triggered_by=user,
         analysis_type=AIAnalytics.TYPE_TREND_ANALYSIS,
-        model_name='LinearSlopeAndSegmentEngine',
-        model_version='1.0.0',
-        metrics={'growth_rate_pct': trends.get('growth_rate_pct') or 0.0},
-        results={'trends': trends, 'root_cause': root_cause},
+        defaults={
+            'triggered_by': user,
+            'model_name': 'LinearSlopeAndSegmentEngine',
+            'model_version': '1.0.0',
+            'metrics': {'growth_rate_pct': trends.get('growth_rate_pct') or 0.0},
+            'results': {'trends': trends, 'root_cause': root_cause},
+            'executed_at': timezone.now(),
+        },
     )
 
-    created: list[AIRecommendation] = []
+    active_titles: list[str] = []
+    updated_recs: list[AIRecommendation] = []
     for item in recs_payload:
         body = (
             f"Problem: {item['problem_identified']} "
@@ -143,17 +171,21 @@ def execute_recommendations_for_dataset(dataset: Dataset, user) -> list[AIRecomm
         if item.get('expected_impact'):
             body += f" Expected Impact: {item['expected_impact']}"
 
-        created.append(
-            AIRecommendation.objects.create(
-                analysis=trend_run,
-                title=item['title'],
-                recommendation_text=body,
-                priority=item['priority'],
-                status=AIRecommendation.STATUS_NEW,
-            )
+        rec, _ = AIRecommendation.objects.update_or_create(
+            analysis=trend_run,
+            title=item['title'],
+            defaults={
+                'recommendation_text': body,
+                'priority': item['priority'],
+            },
         )
+        active_titles.append(item['title'])
+        updated_recs.append(rec)
 
-    return created
+    # Remove stale recommendations from previous runs of this same analysis that no longer apply
+    AIRecommendation.objects.filter(analysis=trend_run).exclude(title__in=active_titles).delete()
+
+    return updated_recs
 
 
 def answer_dataset_question(

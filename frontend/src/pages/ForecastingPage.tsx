@@ -19,6 +19,7 @@ export function ForecastingPage() {
   const [kpiData, setKpiData] = useState<DatasetKPIResponse | null>(null);
   const [predictions, setPredictions] = useState<AIAnalyticsRun[]>([]);
   const [running, setRunning] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,8 +44,9 @@ export function ForecastingPage() {
   }, [selectedId]);
 
   const handleRunForecast = async () => {
-    if (!selectedId) return;
+    if (!selectedId || running) return;
     setRunning(true);
+    setMessage(null);
     setError(null);
     try {
       await runDatasetForecast(selectedId, {
@@ -53,6 +55,7 @@ export function ForecastingPage() {
         horizon,
       });
       loadData(selectedId);
+      setMessage(`Updated ${targetMetric} forecast (${freq}, ${horizon} periods).`);
     } catch {
       setError('Forecasting requires at least 6 dated periods for the selected metric and frequency.');
     } finally {
@@ -129,6 +132,14 @@ export function ForecastingPage() {
         </div>
       </div>
 
+      {message && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          {message}
+        </div>
+      )}
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
           {error}

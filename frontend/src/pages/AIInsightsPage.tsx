@@ -27,42 +27,54 @@ export function AIInsightsPage() {
   const [predictions, setPredictions] = useState<AIAnalyticsRun[]>([]);
   const [recommendations, setRecommendations] = useState<AIRecommendation[]>([]);
   const [running, setRunning] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const loadInsights = (datasetId: number) => {
-    Promise.all([
+  const loadInsights = async (datasetId: number) => {
+    const [tr, anom, pred, recs] = await Promise.all([
       fetchDatasetTrends(datasetId),
       fetchDatasetAnomalies(datasetId),
       fetchDatasetPredictions(datasetId),
-      fetchRecommendations(),
-    ]).then(([tr, anom, pred, recs]) => {
-      setTrend(tr);
-      setAnomalies(anom.results);
-      setPredictions(pred.predictions);
-      setRecommendations(recs.results);
-    });
+      fetchRecommendations(1, datasetId),
+    ]);
+    setTrend(tr);
+    setAnomalies(anom.results);
+    setPredictions(pred.predictions);
+    setRecommendations(recs.results);
   };
 
   useEffect(() => {
-    fetchDatasets().then((res) => {
-      setDatasets(res.results);
-      if (res.results.length > 0) setSelectedId(res.results[0].id);
-    });
+    fetchDatasets()
+      .then((res) => {
+        setDatasets(res.results);
+        if (res.results.length > 0) setSelectedId(res.results[0].id);
+      })
+      .catch(() => setError('Unable to load datasets.'));
   }, []);
 
   useEffect(() => {
-    if (selectedId) loadInsights(selectedId);
+    if (selectedId) {
+      setMessage(null);
+      setError(null);
+      loadInsights(selectedId).catch(() => setError('Failed to load AI insights.'));
+    }
   }, [selectedId]);
 
   const handleRunInsights = async () => {
-    if (!selectedId) return;
+    if (!selectedId || running) return;
     setRunning(true);
+    setMessage(null);
+    setError(null);
     try {
       await Promise.all([
         runDatasetAnomalies(selectedId),
         runDatasetRootCause(selectedId),
         runDatasetRecommendations(selectedId),
       ]);
-      loadInsights(selectedId);
+      await loadInsights(selectedId);
+      setMessage('AI analysis completed and updated with the latest dataset results.');
+    } catch {
+      setError('Failed to run AI analysis. Verify the dataset has valid dated records.');
     } finally {
       setRunning(false);
     }
@@ -103,6 +115,23 @@ export function AIInsightsPage() {
         </div>
       </div>
 
+      {message && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          {message}
+        </div>
+      )}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+        >
+          {error}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase text-slate-500">Trend Direction</p>
@@ -115,7 +144,7 @@ export function AIInsightsPage() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-semibold uppercase text-slate-500">Anomaly Runs</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">Anomaly Scans</p>
           <p className="mt-2 text-xl font-bold">{anomalies.length}</p>
           <p className="mt-1 text-xs text-slate-500">
             Latest anomalies detected: {(anomalies[0]?.results?.anomaly_count as number) ?? 0}
@@ -123,9 +152,9 @@ export function AIInsightsPage() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-semibold uppercase text-slate-500">Forecast Runs</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">Forecast Models</p>
           <p className="mt-2 text-xl font-bold">{predictions.length}</p>
-          <p className="mt-1 text-xs text-slate-500">ML prediction models recorded</p>
+          <p className="mt-1 text-xs text-slate-500">Active forecast configurations</p>
         </div>
       </div>
 
