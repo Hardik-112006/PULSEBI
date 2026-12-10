@@ -64,7 +64,7 @@ describe('App Integration & Routing', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Sign in to PulseBI')).toBeInTheDocument();
+      expect(screen.getByText('Welcome Back')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
 
@@ -531,7 +531,7 @@ describe('App Integration & Routing', () => {
     fireEvent.click(logoutBtn);
 
     await waitFor(() => {
-      expect(screen.getByText('Sign in to PulseBI')).toBeInTheDocument();
+      expect(screen.getByText('Welcome Back')).toBeInTheDocument();
     });
   });
 });
