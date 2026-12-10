@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import * as api from './services/api';
+
+vi.mock('html-to-image', () => ({
+  toPng: vi.fn().mockResolvedValue('data:image/png;base64,iVBORw0KGgo='),
+}));
 
 vi.mock('plotly.js-dist-min', () => ({
   default: {
@@ -28,6 +32,7 @@ vi.mock('./services/api', async (importOriginal) => {
     markAlertRead: vi.fn(),
     markAllAlertsRead: vi.fn(),
     downloadReportBlob: vi.fn(),
+    fetchDatasetPredictions: vi.fn(),
   };
 });
 
@@ -249,9 +254,10 @@ describe('App Integration & Routing', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
-    expect(screen.getByText('Revenue spike detected')).toBeInTheDocument();
+    const dropdown = screen.getByRole('dialog', { name: 'Unread notifications' });
+    expect(within(dropdown).getByText('Revenue spike detected')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Revenue spike detected'));
+    fireEvent.click(within(dropdown).getByText('Revenue spike detected'));
 
     await waitFor(() => {
       expect(screen.queryByText('Revenue spike detected')).not.toBeInTheDocument();
@@ -306,5 +312,89 @@ describe('App Integration & Routing', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to download "Missing Export"');
     });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('renders live KPI, Summary, and Forecast reports and downloads PNG image', async () => {
+    localStorage.setItem('access_token', 'fake-token');
+    window.history.pushState({}, '', '/reports');
+    vi.mocked(api.fetchProfileApi).mockResolvedValueOnce(mockManagerUser);
+    vi.mocked(api.fetchUnreadAlerts).mockResolvedValueOnce({ unread_count: 0, results: [] });
+    vi.mocked(api.fetchDatasets).mockResolvedValueOnce({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 10,
+          name: 'NovaMart Sales',
+          data_source: null,
+          owner: 2,
+          owner_username: 'manager_user',
+          raw_file_path: 'datasets/raw/nm.csv',
+          processed_file_path: '',
+          file_format: 'CSV',
+          file_size_bytes: 1024,
+          row_count: 23,
+          column_count: 10,
+          schema_metadata: {},
+          processing_status: 'COMPLETED',
+          uploaded_at: '2026-12-10T00:00:00Z',
+          updated_at: '2026-12-10T00:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(api.fetchReports).mockResolvedValueOnce({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    vi.mocked(api.fetchDatasetKPIs).mockResolvedValue({
+      dataset_id: 10,
+      dataset_name: 'NovaMart Sales',
+      row_count: 23,
+      applied_filters: {},
+      kpis: {
+        total_revenue: 35745,
+        total_sales: 74,
+        total_orders: 23,
+        average_order_value: 1554.13,
+        profit: 12500,
+        profit_margin: 34.97,
+        customer_count: 8,
+      },
+      unavailable_kpis: [],
+      product_performance: [{ product: 'NovaBook Pro 15', revenue: 14700 }],
+      category_breakdown: [{ category: 'Electronics', revenue: 29295 }],
+      monthly_performance: [{ period: '2026-01', revenue: 2500 }],
+      quarterly_performance: [],
+    });
+    vi.mocked(api.fetchDatasetPredictions).mockResolvedValue({
+      dataset_id: 10,
+      is_prediction: true,
+      count: 0,
+      predictions: [],
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('live-report-preview')).toBeInTheDocument();
+      expect(screen.getByText('KPI Performance Report')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download as Image' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Report image downloaded as "KPI_Report_');
+    });
+
+    // Switch to Summary and Forecast report types
+    const reportTypeSelect = screen.getByLabelText('Report type');
+    fireEvent.change(reportTypeSelect, { target: { value: 'EXECUTIVE_SUMMARY' } });
+    expect(screen.getByText('Executive Summary Report')).toBeInTheDocument();
+
+    fireEvent.change(reportTypeSelect, { target: { value: 'FORECAST_REPORT' } });
+    expect(screen.getByText('Sales & Revenue Forecast Report')).toBeInTheDocument();
   });
 });

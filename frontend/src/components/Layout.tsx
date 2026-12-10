@@ -78,27 +78,90 @@ export function Layout({ children }: { children: ReactNode }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [bellOpen, setBellOpen] = useState(false);
   const [bellError, setBellError] = useState<string | null>(null);
+  const [toastAlert, setToastAlert] = useState<AlertItem | null>(null);
   const bellRef = useRef<HTMLDivElement | null>(null);
+  const isPollingRef = useRef(false);
+
+  const playNotificationPing = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch {
+      // AudioContext unavailable in headless/test environments
+    }
+  };
+
+  const getPingedSet = useCallback((): Set<number> => {
+    if (!user?.id) return new Set();
+    try {
+      const raw = localStorage.getItem(`bi_pinged_alerts_${user.id}`);
+      const parsed = raw ? (JSON.parse(raw) as number[]) : [];
+      return new Set(parsed);
+    } catch {
+      return new Set();
+    }
+  }, [user?.id]);
+
+  const savePingedSet = useCallback(
+    (ids: Set<number>) => {
+      if (!user?.id) return;
+      try {
+        localStorage.setItem(`bi_pinged_alerts_${user.id}`, JSON.stringify(Array.from(ids)));
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [user?.id]
+  );
 
   const loadUnreadAlerts = useCallback(async () => {
+    if (isPollingRef.current) return;
+    isPollingRef.current = true;
     try {
       const data = await fetchUnreadAlerts();
       if (data && Array.isArray(data.results)) {
-        setUnreadAlerts(data.results.filter((a) => !a.is_read));
+        const unreadOnly = data.results.filter((a) => !a.is_read);
+        setUnreadAlerts(unreadOnly);
         setUnreadCount(data.unread_count);
+
+        const pinged = getPingedSet();
+        const newlyArrived = unreadOnly.filter((a) => !pinged.has(a.id));
+        if (newlyArrived.length > 0) {
+          newlyArrived.forEach((a) => pinged.add(a.id));
+          savePingedSet(pinged);
+          setToastAlert(newlyArrived[0]);
+          playNotificationPing();
+        }
       }
     } catch {
       // Ignore silent polling errors
+    } finally {
+      isPollingRef.current = false;
     }
-  }, []);
+  }, [getPingedSet, savePingedSet]);
 
   useEffect(() => {
     loadUnreadAlerts();
+    const intervalId = window.setInterval(loadUnreadAlerts, 10000);
     const onAlertsUpdated = () => {
       loadUnreadAlerts();
     };
     window.addEventListener('alerts-updated', onAlertsUpdated);
-    return () => window.removeEventListener('alerts-updated', onAlertsUpdated);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('alerts-updated', onAlertsUpdated);
+    };
   }, [loadUnreadAlerts]);
 
   useEffect(() => {
@@ -116,9 +179,14 @@ export function Layout({ children }: { children: ReactNode }) {
     const prevAlerts = unreadAlerts;
     const prevCount = unreadCount;
 
-    // Optimistic removal from unread dropdown
+    // Optimistic removal from unread dropdown & toast
     setUnreadAlerts((curr) => curr.filter((a) => a.id !== alertItem.id));
     setUnreadCount((curr) => Math.max(0, curr - 1));
+    if (toastAlert?.id === alertItem.id) setToastAlert(null);
+
+    const pinged = getPingedSet();
+    pinged.add(alertItem.id);
+    savePingedSet(pinged);
 
     try {
       await markAlertRead(alertItem.id);
@@ -136,8 +204,13 @@ export function Layout({ children }: { children: ReactNode }) {
     const prevAlerts = unreadAlerts;
     const prevCount = unreadCount;
 
+    const pinged = getPingedSet();
+    unreadAlerts.forEach((a) => pinged.add(a.id));
+    savePingedSet(pinged);
+
     setUnreadAlerts([]);
     setUnreadCount(0);
+    setToastAlert(null);
 
     try {
       await markAllAlertsRead();
@@ -375,6 +448,39 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 sm:p-6">{children}</main>
+
+        {toastAlert && (
+          <div
+            role="status"
+            aria-label="New notification alert"
+            className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-indigo-200 bg-white p-4 shadow-lg dark:border-indigo-900 dark:bg-slate-900"
+          >
+            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+            <div className="flex-1">
+              <p className="text-xs font-bold uppercase text-indigo-600">
+                New {toastAlert.severity} Alert
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-slate-800 dark:text-slate-200">
+                {toastAlert.message}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleMarkNotificationRead(toastAlert)}
+                className="mt-2 text-xs font-semibold text-indigo-600 hover:underline"
+              >
+                Mark as read
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToastAlert(null)}
+              aria-label="Dismiss toast"
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

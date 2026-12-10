@@ -23,11 +23,15 @@ export function AlertsPage() {
 
   useEffect(() => {
     loadAlerts();
+    const intervalId = window.setInterval(loadAlerts, 10000);
     const onAlertsUpdated = () => {
       loadAlerts();
     };
     window.addEventListener('alerts-updated', onAlertsUpdated);
-    return () => window.removeEventListener('alerts-updated', onAlertsUpdated);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('alerts-updated', onAlertsUpdated);
+    };
   }, []);
 
   const handleMarkRead = async (id: number) => {

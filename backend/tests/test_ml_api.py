@@ -9,8 +9,12 @@ from core.models import Alert, Dataset, Role, User
 @pytest.mark.django_db
 def test_ml_forecast_anomalies_root_cause_recommendations_and_chat_apis(tmp_path):
     analyst_role = Role.objects.create(code=Role.DATA_ANALYST, name='Data Analyst')
+    manager_role = Role.objects.create(code=Role.BUSINESS_MANAGER, name='Business Manager')
     analyst = User.objects.create_user(
         username='ml_analyst', email='ml@example.com', password='Password!123', role=analyst_role
+    )
+    manager = User.objects.create_user(
+        username='ml_manager', email='ml_mgr@example.com', password='Password!123', role=manager_role
     )
 
     dates = pd.date_range('2026-01-01', periods=14, freq='D')
@@ -49,11 +53,12 @@ def test_ml_forecast_anomalies_root_cause_recommendations_and_chat_apis(tmp_path
     assert len(fc_resp.data['results']['forecast']) == 7
     assert 'RMSE' in fc_resp.data['metrics']
 
-    # 2. Run Anomaly Detection (creates Alert for high/critical spike)
+    # 2. Run Anomaly Detection (creates Alert for Analyst and active Business Managers)
     anom_resp = client.post(reverse('ml-anomalies', kwargs={'dataset_id': dataset.id}))
     assert anom_resp.status_code == 201
     assert anom_resp.data['results']['anomaly_count'] >= 1
     assert Alert.objects.filter(recipient=analyst, alert_type=Alert.TYPE_ANOMALY).exists()
+    assert Alert.objects.filter(recipient=manager, alert_type=Alert.TYPE_ANOMALY).exists()
 
     # 3. Run Root Cause Analysis
     rc_resp = client.post(reverse('ml-root-cause', kwargs={'dataset_id': dataset.id}))

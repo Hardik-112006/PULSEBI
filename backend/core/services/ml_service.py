@@ -1,7 +1,7 @@
 from typing import Any
 
 from core.audit import log_audit_event
-from core.models import AIAnalytics, AIRecommendation, Alert, AuditLog, Dataset
+from core.models import AIAnalytics, AIRecommendation, Alert, AuditLog, Dataset, Role, User
 from core.services.analytics_service import compute_dataset_kpis, load_dataset_dataframe
 from ml_engine.models import (
     analyze_root_cause,
@@ -63,13 +63,18 @@ def execute_anomaly_detection_for_dataset(dataset: Dataset, user) -> AIAnalytics
 
     for anomaly in result['anomalies']:
         if anomaly.get('severity') in ('HIGH', 'CRITICAL'):
-            Alert.objects.create(
-                recipient=dataset.owner,
-                dataset=dataset,
-                alert_type=Alert.TYPE_ANOMALY,
-                severity=anomaly['severity'],
-                message=anomaly['explanation'],
-            )
+            recipients = {dataset.owner}
+            managers = User.objects.filter(role__code=Role.BUSINESS_MANAGER, is_active=True)
+            for mgr in managers:
+                recipients.add(mgr)
+            for recipient in recipients:
+                Alert.objects.create(
+                    recipient=recipient,
+                    dataset=dataset,
+                    alert_type=Alert.TYPE_ANOMALY,
+                    severity=anomaly['severity'],
+                    message=anomaly['explanation'],
+                )
 
     log_audit_event(
         user,
