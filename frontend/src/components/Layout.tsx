@@ -8,7 +8,6 @@ import {
   FileText,
   History,
   LayoutDashboard,
-  LogOut,
   Menu,
   Moon,
   Settings,
@@ -19,7 +18,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -65,9 +64,8 @@ const ROLE_NAV_MAP: Record<RoleCode, NavItem[]> = {
 };
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { user, roleCode, logout } = useAuth();
+  const { user, roleCode } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadAlerts, setUnreadAlerts] = useState<AlertItem[]>([]);
@@ -225,11 +223,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const activeBreadcrumb =
     visibleNav.find((item) => item.to === location.pathname)?.label || 'Workspace';
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
-
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {sidebarOpen && (
@@ -297,21 +290,11 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{user?.full_name || user?.username}</p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                {user?.role?.name || 'Platform User'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign out"
-              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{user?.full_name || user?.username}</p>
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              {user?.role?.name || 'Platform User'}
+            </p>
           </div>
         </div>
       </aside>

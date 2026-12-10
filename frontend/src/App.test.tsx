@@ -523,5 +523,15 @@ describe('App Integration & Routing', () => {
     expect(currInput.value).toBe('');
     expect(newInput.value).toBe('');
     expect(confInput.value).toBe('');
+
+    // Logout button is in Settings and not duplicated in sidebar
+    expect(screen.queryByTitle('Sign out')).not.toBeInTheDocument();
+    const logoutBtn = screen.getByRole('button', { name: 'Logout' });
+    expect(logoutBtn).toBeInTheDocument();
+    fireEvent.click(logoutBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Sign in to PulseBI')).toBeInTheDocument();
+    });
   });
 });
