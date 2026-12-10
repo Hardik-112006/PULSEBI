@@ -1,3 +1,4 @@
+from .cleaner import CleaningResult, clean_dataframe
 from .connectors import (
     BaseDataConnector,
     CSVConnector,
@@ -16,4 +17,6 @@ __all__ = [
     'DatabaseConnector',
     'get_connector',
     'extract_dataset',
+    'CleaningResult',
+    'clean_dataframe',
 ]
