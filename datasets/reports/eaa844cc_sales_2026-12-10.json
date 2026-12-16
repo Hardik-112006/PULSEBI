@@ -1,0 +1,361 @@
+{
+  "dataset_id": 5,
+  "dataset_name": "sales_transactions",
+  "row_count": 471,
+  "returned_orders_excluded": 129,
+  "applied_filters": {},
+  "kpis": {
+    "total_revenue": 18352685.0,
+    "total_sales": 1413.0,
+    "total_quantity": 1413.0,
+    "total_orders": 471,
+    "average_order_value": 38965.36,
+    "profit": 3940665.0,
+    "profit_margin": 21.47,
+    "customer_count": 164,
+    "revenue_growth_pct": -28.73,
+    "sales_growth_pct": -0.14,
+    "order_growth_pct": 0.43,
+    "customer_growth_pct": 3.05
+  },
+  "kpi_improvements": [
+    {
+      "metric": "Total Revenue",
+      "previous_value": 10715645.0,
+      "current_value": 7637040.0,
+      "growth_pct": -28.73
+    },
+    {
+      "metric": "Total Sales (Units)",
+      "previous_value": 707.0,
+      "current_value": 706.0,
+      "growth_pct": -0.14
+    },
+    {
+      "metric": "Total Orders",
+      "previous_value": 235,
+      "current_value": 236,
+      "growth_pct": 0.43
+    },
+    {
+      "metric": "Customers",
+      "previous_value": 131,
+      "current_value": 135,
+      "growth_pct": 3.05
+    }
+  ],
+  "unavailable_kpis": [],
+  "product_performance": [
+    {
+      "product": "Laptop Pro",
+      "revenue": 8973250.0,
+      "profit": 1373250.0,
+      "profit_margin": 15.3
+    },
+    {
+      "product": "Smartphone X",
+      "revenue": 4256000.0,
+      "profit": 791000.0,
+      "profit_margin": 18.59
+    },
+    {
+      "product": "Study Desk",
+      "revenue": 1443600.0,
+      "profit": 437400.0,
+      "profit_margin": 30.3
+    },
+    {
+      "product": "Office Chair",
+      "revenue": 1402075.0,
+      "profit": 481675.0,
+      "profit_margin": 34.35
+    },
+    {
+      "product": "Smart Watch",
+      "revenue": 1056000.0,
+      "profit": 331200.0,
+      "profit_margin": 31.36
+    },
+    {
+      "product": "Wireless Headphones",
+      "revenue": 438975.0,
+      "profit": 176475.0,
+      "profit_margin": 40.2
+    },
+    {
+      "product": "Running Shoes",
+      "revenue": 386240.0,
+      "profit": 152240.0,
+      "profit_margin": 39.42
+    },
+    {
+      "product": "Backpack",
+      "revenue": 195120.0,
+      "profit": 88920.0,
+      "profit_margin": 45.57
+    },
+    {
+      "product": "Cotton T-Shirt",
+      "revenue": 105030.0,
+      "profit": 52110.0,
+      "profit_margin": 49.61
+    },
+    {
+      "product": "Water Bottle",
+      "revenue": 96395.0,
+      "profit": 56395.0,
+      "profit_margin": 58.5
+    }
+  ],
+  "bottom_products": [
+    {
+      "product": "Water Bottle",
+      "revenue": 96395.0,
+      "profit": 56395.0,
+      "profit_margin": 58.5
+    },
+    {
+      "product": "Cotton T-Shirt",
+      "revenue": 105030.0,
+      "profit": 52110.0,
+      "profit_margin": 49.61
+    },
+    {
+      "product": "Backpack",
+      "revenue": 195120.0,
+      "profit": 88920.0,
+      "profit_margin": 45.57
+    },
+    {
+      "product": "Running Shoes",
+      "revenue": 386240.0,
+      "profit": 152240.0,
+      "profit_margin": 39.42
+    },
+    {
+      "product": "Wireless Headphones",
+      "revenue": 438975.0,
+      "profit": 176475.0,
+      "profit_margin": 40.2
+    },
+    {
+      "product": "Smart Watch",
+      "revenue": 1056000.0,
+      "profit": 331200.0,
+      "profit_margin": 31.36
+    },
+    {
+      "product": "Office Chair",
+      "revenue": 1402075.0,
+      "profit": 481675.0,
+      "profit_margin": 34.35
+    },
+    {
+      "product": "Study Desk",
+      "revenue": 1443600.0,
+      "profit": 437400.0,
+      "profit_margin": 30.3
+    },
+    {
+      "product": "Smartphone X",
+      "revenue": 4256000.0,
+      "profit": 791000.0,
+      "profit_margin": 18.59
+    },
+    {
+      "product": "Laptop Pro",
+      "revenue": 8973250.0,
+      "profit": 1373250.0,
+      "profit_margin": 15.3
+    }
+  ],
+  "category_breakdown": [
+    {
+      "category": "Electronics",
+      "revenue": 14724225.0,
+      "profit": 2671925.0,
+      "profit_margin": 18.15
+    },
+    {
+      "category": "Furniture",
+      "revenue": 2845675.0,
+      "profit": 919075.0,
+      "profit_margin": 32.3
+    },
+    {
+      "category": "Fashion",
+      "revenue": 491270.0,
+      "profit": 204350.0,
+      "profit_margin": 41.6
+    },
+    {
+      "category": "Lifestyle",
+      "revenue": 291515.0,
+      "profit": 145315.0,
+      "profit_margin": 49.85
+    }
+  ],
+  "regional_breakdown": [
+    {
+      "region": "North",
+      "revenue": 4338192.5,
+      "profit": 912502.5,
+      "profit_margin": 21.03
+    },
+    {
+      "region": "South",
+      "revenue": 3574307.5,
+      "profit": 855537.5,
+      "profit_margin": 23.94
+    },
+    {
+      "region": "West",
+      "revenue": 3556407.5,
+      "profit": 721577.5,
+      "profit_margin": 20.29
+    },
+    {
+      "region": "Central",
+      "revenue": 3538627.5,
+      "profit": 814047.5,
+      "profit_margin": 23.0
+    },
+    {
+      "region": "East",
+      "revenue": 3345150.0,
+      "profit": 637000.0,
+      "profit_margin": 19.04
+    }
+  ],
+  "monthly_performance": [
+    {
+      "period": "2025-01",
+      "revenue": 1858770.0,
+      "sales": 97.0
+    },
+    {
+      "period": "2025-02",
+      "revenue": 1756070.0,
+      "sales": 102.0
+    },
+    {
+      "period": "2025-03",
+      "revenue": 1625495.0,
+      "sales": 118.0
+    },
+    {
+      "period": "2025-04",
+      "revenue": 1494880.0,
+      "sales": 127.0
+    },
+    {
+      "period": "2025-05",
+      "revenue": 1665975.0,
+      "sales": 114.0
+    },
+    {
+      "period": "2025-06",
+      "revenue": 2136005.0,
+      "sales": 129.0
+    },
+    {
+      "period": "2025-07",
+      "revenue": 865467.5,
+      "sales": 103.0
+    },
+    {
+      "period": "2025-08",
+      "revenue": 1051365.0,
+      "sales": 120.0
+    },
+    {
+      "period": "2025-09",
+      "revenue": 1880320.0,
+      "sales": 138.0
+    },
+    {
+      "period": "2025-10",
+      "revenue": 1508352.5,
+      "sales": 121.0
+    },
+    {
+      "period": "2025-11",
+      "revenue": 777657.5,
+      "sales": 105.0
+    },
+    {
+      "period": "2025-12",
+      "revenue": 1732327.5,
+      "sales": 139.0
+    }
+  ],
+  "quarterly_performance": [
+    {
+      "period": "2025-Q1",
+      "total_revenue": 5240335.0,
+      "total_sales": 317.0,
+      "total_quantity": 317.0,
+      "total_orders": 113,
+      "average_order_value": 46374.65,
+      "profit": 1017645.0,
+      "profit_margin": 19.42,
+      "customer_count": 84,
+      "revenue_growth_pct": null,
+      "order_growth_pct": null
+    },
+    {
+      "period": "2025-Q2",
+      "total_revenue": 5296860.0,
+      "total_sales": 370.0,
+      "total_quantity": 370.0,
+      "total_orders": 115,
+      "average_order_value": 46059.65,
+      "profit": 1115670.0,
+      "profit_margin": 21.06,
+      "customer_count": 86,
+      "revenue_growth_pct": 1.08,
+      "order_growth_pct": 1.77
+    },
+    {
+      "period": "2025-Q3",
+      "total_revenue": 3797152.5,
+      "total_sales": 361.0,
+      "total_quantity": 361.0,
+      "total_orders": 119,
+      "average_order_value": 31908.84,
+      "profit": 847292.5,
+      "profit_margin": 22.31,
+      "customer_count": 90,
+      "revenue_growth_pct": -28.31,
+      "order_growth_pct": 3.48
+    },
+    {
+      "period": "2025-Q4",
+      "total_revenue": 4018337.5,
+      "total_sales": 365.0,
+      "total_quantity": 365.0,
+      "total_orders": 124,
+      "average_order_value": 32405.95,
+      "profit": 960057.5,
+      "profit_margin": 23.89,
+      "customer_count": 86,
+      "revenue_growth_pct": 5.83,
+      "order_growth_pct": 4.2
+    }
+  ],
+  "yearly_performance": [
+    {
+      "period": "2025",
+      "total_revenue": 18352685.0,
+      "total_sales": 1413.0,
+      "total_quantity": 1413.0,
+      "total_orders": 471,
+      "average_order_value": 38965.36,
+      "profit": 3940665.0,
+      "profit_margin": 21.47,
+      "customer_count": 164,
+      "revenue_growth_pct": null,
+      "order_growth_pct": null
+    }
+  ]
+}

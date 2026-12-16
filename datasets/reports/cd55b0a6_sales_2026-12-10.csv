@@ -1,0 +1,13 @@
+metric,value
+total_revenue,18352685.0
+total_sales,1413.0
+total_quantity,1413.0
+total_orders,471
+average_order_value,38965.36
+profit,3940665.0
+profit_margin,21.47
+customer_count,164
+revenue_growth_pct,-28.73
+sales_growth_pct,-0.14
+order_growth_pct,0.43
+customer_growth_pct,3.05
